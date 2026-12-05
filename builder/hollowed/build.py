@@ -424,10 +424,14 @@ def build_truth_dag(upstream: Path) -> dict:
     return truth
 
 
+def check_shared_inputs() -> None:
+    missing = [p for p in [*SHARED_VERIFIER, TASK_TOML_TEMPLATE.relative_to(ROOT)] if not (ROOT / p).exists()]
+    if missing:
+        raise SystemExit(f"missing shared inputs {missing}: merge the scorer and template PRs first")
+
+
 def build_verifier() -> None:
     for src, dst in SHARED_VERIFIER.items():
-        if not (ROOT / src).exists():
-            raise SystemExit(f"missing {src}: the shared scorer (PR #2) must be on this branch")
         copy(ROOT / src, TASK / dst)
     (TASK / "tests" / "test.sh").chmod(0o755)
 
@@ -450,6 +454,7 @@ def build_docs() -> None:
 
 
 def build(cache: Path) -> None:
+    check_shared_inputs()
     upstream = clone(CONFIG["library"]["repo"], CONFIG["library"]["tag"], cache / "upstream")
     spec = clone(CONFIG["spec"]["repo"], CONFIG["spec"]["tag"], cache / "spec")
     shutil.rmtree(TASK, ignore_errors=True)
