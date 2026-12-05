@@ -21,9 +21,15 @@ def test_synthetic_end_to_end(tmp_path):
     rows = analyze.load(analyze.discover(runs))
     assert len(rows) == 16
     models = {m["model"]: m for m in analyze.per_model(rows)}
-    assert models["reader"]["mean_reward"] == 1.0
-    assert models["broken"]["mean_reward"] == 0.0
-    assert models["summer"]["summed_parallel_units"] == 3
+    assert models["reader"]["mean_tests_pass_fraction"] == 1.0
+    assert models["broken"]["mean_tests_pass_fraction"] == 0.875
+    assert models["summer"]["summed_parallel_units_share"] == 0.75
+    assert abs(models["reader"]["minutes_miss_factor"] - 1.0) < 1e-9
+    assert models["adder"]["minutes_median_log_err"] < 0
+    assert abs(models["adder"]["input_tokens_miss_factor"] - 2.0) < 1e-9
+    assert models["broken"]["minutes_n"] == 1
+    cols = set(rows[0]) | set(models["reader"])
+    assert not [c for c in cols if any(w in c for w in ("band", "delivered", "cost", "reward"))]
     assert models["adder"]["mean_missing_true_deps"] > 0
     summary = {s["model"]: s for s in analyze.shape_twins(rows)[1]}
     assert abs(summary["reader"]["structure_tracking"] - 1.0) < 1e-9
@@ -47,11 +53,12 @@ def test_task_without_scorecard_counts_as_zero(tmp_path):
 
     model = tmp_path / "m"
     (model / "ok" / "verifier_output" / "verifier").mkdir(parents=True)
-    (model / "ok" / "verifier_output" / "verifier" / "scorecard.json").write_text(json.dumps({"reward": 1.0}))
+    (model / "ok" / "verifier_output" / "verifier" / "scorecard.json").write_text(
+        json.dumps({"tests_pass_fraction": 1.0, "tests_pass": True}))
     (model / "errored" / "agent_output").mkdir(parents=True)
     rows = analyze.load([("m", model)])
     assert sorted(r["task_id"] for r in rows) == ["errored", "ok"]
-    assert analyze.per_model(rows)[0]["mean_reward"] == 0.5
+    assert analyze.per_model(rows)[0]["mean_tests_pass_fraction"] == 0.5
 
 
 def test_scorecardless_task_counted_per_run(tmp_path):
@@ -60,7 +67,7 @@ def test_scorecardless_task_counted_per_run(tmp_path):
 
     first, second = tmp_path / "r1", tmp_path / "r2"
     (first / "t" / "verifier_output").mkdir(parents=True)
-    (first / "t" / "verifier_output" / "scorecard.json").write_text(json.dumps({"reward": 1.0, "task_id": "t"}))
+    (first / "t" / "verifier_output" / "scorecard.json").write_text(json.dumps({"tests_pass_fraction": 1.0, "task_id": "t"}))
     (second / "t" / "agent_output").mkdir(parents=True)
     rows = analyze.load([("m", first), ("m", second)])
-    assert [r["reward"] for r in rows] == [1.0, 0.0]
+    assert [r["tests_pass_fraction"] for r in rows] == [1.0, 0.0]

@@ -72,7 +72,8 @@ if [ -f "$v/reward.json" ]; then
   python3 - "$v/scorecard.json" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1]))
-print({k: c.get(k) for k in ("reward", "delivered", "tests_pass", "quote_valid", "cost_ratio", "time_ratio", "episode_status")})
+print({k: c.get(k) for k in ("tests_pass_fraction", "tests_pass", "plan_valid", "quote_valid", "episode_ok")})
+print({q: (e or {}).get("log_err") for q, e in (c.get("quote_vs_actual") or {}).items()})
 PY
 else
   echo "no reward.json: see $out and valk run show $run_id" >&2; exit 1

@@ -25,7 +25,7 @@ Answers to every VERIFY item in `quote-and-deliver-spec.md` section 2, checked a
   - Src: `services/tracker/src/tracker/services/datasets/grading.py` (`REWARD_JSON_PATH`, `REWARD_TEXT_PATH`, `download_rewards`).
   - Doc: <https://docs.valkyrie.vals.ai/benchmarks/datasets.md> (task format, "Grading").
 - `reward.txt`: one number. Parsed as `{"reward": <float>}`.
-- `reward.json`: a JSON object of named numbers, e.g. `{"reward": 1, "cost_log_err": 0.12}`.
+- `reward.json`: a JSON object of named numbers, e.g. `{"reward": 0.75}`. Ours: `reward` = `tests_pass_fraction` only; every other metric stays in `scorecard.json`.
   - Src: `services/tracker/src/tracker/services/datasets/rewards.py` (`parse_rewards`, `normalize_rewards`).
 - Floats: allowed. Ints, floats and numeric strings are converted to finite floats; booleans, NaN and Inf are rejected.
 - Exit code of `test.sh` is not the reward. A missing reward file = grading error for the task.
@@ -170,7 +170,7 @@ Source: <https://modal.com/docs/guide/model-api-pricing.md>, retrieved 2026-12-0
   - It starts the Tracker if needed, bakes oracle inputs into a throwaway bundle for `scripted:*`, runs one task, downloads to `~/qd_runs/<model>`, and prints the reward.
   - Real model: `MODAL_MODEL_KEY=wk-... scripts/local_run.sh <dataset> <task> <model> -k modal_url https://...`.
 
-- Result: shape-diamond graded `reward.json` = `{"reward": 1}`, scorecard `delivered=true`, `cost_ratio=1.00`, `time_ratio=0.98`.
+- Result: shape-diamond graded `reward.json` = `{"reward": 1}`, on the earlier scorecard schema (all tests passed).
 - Steps, from the Valkyrie checkout and then this repo:
   1. `make install`, `valk tracker start` (leave running), `valk profile use local`.
   2. `builder/package_agent.sh /tmp/bundle`, then add the test-only oracle inputs to that throwaway copy only (below).

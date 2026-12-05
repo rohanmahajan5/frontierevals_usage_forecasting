@@ -2,10 +2,10 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Valkyrie dataset metric: dataset score = mean reward.
+"""Valkyrie dataset metric: dataset score = mean reward = mean tests_pass_fraction.
 
 Invoked as `uv run --script metric.py -i rewards.jsonl -o out.json`. Each input line is a task's
-reward map (e.g. {"reward": 1.0, "cost_log_err": 0.2}) or null for a task that produced no reward.
+reward map (e.g. {"reward": 0.75}, where reward is the task's tests_pass_fraction) or null for a task that produced no reward.
 Output (the "reward" key is Valkyrie's headline score): {"reward": <mean reward>, "n_tasks": ..., "n_missing": ..., "mean_<key>": ...}.
 """
 
