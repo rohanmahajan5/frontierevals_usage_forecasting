@@ -38,7 +38,7 @@ class Ledger:
 
 def diamond_episode():
     led = Ledger()
-    led.add("orchestrator", "inspect", "model", input_tokens=20000, output_tokens=500)
+    led.add("orchestrator", "plan", "model", input_tokens=20000, output_tokens=500)
     led.add("orchestrator", "quote", "model", input_tokens=25000, output_tokens=1500)
     t0 = led.clock["orchestrator"]
     reader = led.add("sub:reader", "execute", "model", start=t0, input_tokens=30000, output_tokens=3000)
