@@ -1,5 +1,6 @@
 """Simulated durations from the rate card. Tool time classes come from config."""
 ZERO, CHEAP, MEASURED, JUMP = "zero", "cheap", "measured", "jump"
+CLASSES = (ZERO, CHEAP, MEASURED, JUMP)
 
 
 def model_call_seconds(rate, input_tokens, output_tokens):

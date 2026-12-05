@@ -1,6 +1,7 @@
 """Renders the orchestrator prompts in harness/prompts/*.md ({{NAME}} placeholders)."""
 import re
 
+from .accounting import timing
 from .accounting.pricing import price_for
 from .config import HARNESS_DIR
 
@@ -34,8 +35,8 @@ def _tool_lists(settings):
     values = {f"{phase}_tools": _names(tools) for phase, tools in phase_tools.items()}
     used = list(dict.fromkeys(t for tools in phase_tools.values() for t in tools))
     classes = settings["tool_time_class"]
-    for cls in set(classes.values()):
-        values[f"{cls}_tools"] = _names(t for t in used if classes.get(t, classes["_default"]) == cls)
+    for cls in {*classes.values(), *timing.CLASSES}:
+        values[f"{cls}_tools"] = _names(t for t in used if classes.get(t, classes["_default"]) == cls) or "none"
     return values
 
 
