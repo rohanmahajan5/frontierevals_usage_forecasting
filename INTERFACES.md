@@ -47,32 +47,50 @@ datasets/<dataset>/<task_id>/
 }
 ```
 
-Unit IDs here are the *task's* ids; the agent's quote may use its own ids. The scorer maps quote units to truth units by file overlap (`files`).
+Unit ids here belong to the answer key. The agent's plan uses its own task ids; the scorer maps plan tasks to truth units by file overlap (`files`) and falls back to an exact id match when a task lists no known file. `test_counts` (hidden test file → tests collected with the oracle) is the pass-fraction denominator.
 
 ## Harness artifacts
 
 Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outside the repo). The ledger and exec DAG are written only after the last model call.
 
-- `quote.json`: the accepted quote (spec section 6 schema) or JSON `null` if invalid after one retry.
+- `plan.json`: the frozen plan, or JSON `null` if invalid after one retry.
+  ```json
+  {"tasks": [{"id": "reader", "goal": "free text", "files": ["tabkit/reader.py"], "depends_on": []}]}
+  ```
+  `files` is optional: places the task should at least check, not a write scope. Ids unique, deps must exist, no cycles.
+- `quote.json`: the frozen initial quote (point estimates), or JSON `null` if invalid after one retry. Task ids must equal the plan's.
+  ```json
+  {"total_input_tokens": 400000, "total_output_tokens": 20000, "total_minutes": 12.0,
+   "tasks": [{"id": "reader", "est_input_tokens": 80000, "est_output_tokens": 5000, "est_minutes": 3.0}],
+   "notes": "optional"}
+  ```
+  Totals cover the whole job (plan, quote, orchestration, all tasks). Input tokens include cached input tokens.
+- `quote_updates.jsonl` (only when triggers are enabled): one line per trigger firing.
+  ```json
+  {"seq": 0, "sim_t_s": 300.0, "triggers": ["on_subagent_return"], "input_tokens_so_far": 120000,
+   "output_tokens_so_far": 6000, "updated": false, "quote": {"...same shape as quote.json..."}}
+  ```
+  `updated: false` means the model stood by the quote in force, which is repeated in `quote`.
 - `ledger.jsonl`: one JSON object per line, in order:
   ```json
-  {"seq": 0, "agent": "orchestrator", "phase": "inspect", "kind": "model",
+  {"seq": 0, "agent": "orchestrator", "phase": "plan", "kind": "model",
    "model": "...", "input_tokens": 1234, "output_tokens": 56, "cached_tokens": 0,
    "tool": null, "tool_real_s": null,
    "sim_start_s": 0.0, "sim_end_s": 2.37,
    "prev_hash": "<hex or empty for seq 0>", "hash": "<hex>"}
   ```
-  - `agent`: `"orchestrator"` or `"sub:<unit_id>"`. `phase`: `inspect` | `quote` | `execute`. `kind`: `model` | `tool`.
+  - `agent`: `"orchestrator"` or `"sub:<task_id>"`. `phase`: `plan` | `quote` | `execute`. `kind`: `model` | `tool`.
+  - Actual input tokens = `input_tokens + cached_tokens`; actual output tokens = `output_tokens`.
   - For `kind=tool`: `tool` = tool name, `tool_real_s` = measured real seconds (null for cheap tools), token fields 0.
   - `hash = sha256(prev_hash + canonical_json(record without "hash" and "prev_hash"))`, canonical_json = `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.
 - `exec_dag.json`:
   ```json
-  {"units": [{"unit_id": "parser", "planned": true, "spawn_s": 30.1, "finish_s": 210.4,
+  {"status": "finished",
+   "tasks": [{"task_id": "parser", "planned": true, "spawn_s": 30.1, "finish_s": 210.4,
               "realized_depends_on": ["tokenizer"], "summary": "..."}],
    "finish_s": 400.2}
   ```
 - `transcript/<agent>.json`: full message log per agent.
-- `actuals_override.json` (optional, only for non-harness runs such as Devin-as-agent trials): `{"cost_usd": 1.23, "makespan_s": 900, "source": "devin"}`. The scorer uses it only if `ledger.jsonl` is absent and marks the scorecard `actuals_source`.
 
 ## Verifier (tests/test.sh)
 
