@@ -5,6 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 variant="$1"; repo_zip="$2"; quote="$3"; actuals="$4"; out="$5"
 work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/unzipped" "$work/artifacts" "$out"
 unzip -q "$repo_zip" -d "$work/unzipped"
 repo="$(dirname "$(find "$work/unzipped" -path '*/tabkit/reader.py' | head -1)")/.."
