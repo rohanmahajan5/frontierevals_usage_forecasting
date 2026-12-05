@@ -153,4 +153,19 @@ Source: <https://modal.com/docs/guide/model-api-pricing.md>, retrieved 2026-12-0
   Valkyrie repo checkout. Sandboxes use the local Docker provider. No hosted Valkyrie credentials are needed.
   - Model keys are still needed for the agent to do anything (Modal proxy token).
   - Docker sandboxes require unrestricted egress in every stage.
-- Not run end to end here: no Modal key yet, and the hosted path is what we will use for the submission.
+- Local secrets file: `<Valkyrie checkout>/.env`, keyed by env var name (`OPENAI_API_KEY=...`), not by the contract's secret name.
+  - A run fails with `SecretsError` if any declared env var is missing, even when the agent never calls a model. Dummy values work for `scripted:oracle`.
+  - The Tracker reads `.env` only at start: restart it after editing.
+
+### Local end-to-end run (scripted oracle, no hosted credentials)
+
+- Result: shape-diamond graded `reward.json` = `{"reward": 1}`, scorecard `delivered=true`, `cost_ratio=1.00`, `time_ratio=0.98`.
+- Steps, from the Valkyrie checkout and then this repo:
+  1. `make install`, `valk tracker start` (leave running), `valk profile use local`.
+  2. `builder/package_agent.sh /tmp/bundle`, then add the test-only oracle inputs to that throwaway copy only (below).
+  3. `valk agent push /tmp/bundle`.
+  4. `valk run start --agent quote-and-deliver --dataset <dir with diamond/ + metric.py> --model scripted:oracle --provider docker`.
+  5. `valk run download <run-id> --output out`.
+- Test-only oracle inputs: copy `tests/truth_dag.json` and `solution/` into `<bundle>/oracle_task/`, and prefix `run_cmd` with `QD_ORACLE_TASK_DIR=/bundle/quote-and-deliver/oracle_task`. Never put them in the dataset.
+- Download layout per task: `<task>/{quote.json,ledger.jsonl,exec_dag.json}`, `<task>/agent_output/tmp/qd_artifacts/` (incl. `transcript/`), and `<task>/verifier_output/verifier/{scorecard.json,reward.json,reward.txt,junit/}`.
+  - `analysis/analyze.py` reads this layout directly: put each model's download under `RUNS_ROOT/<model>/`.
