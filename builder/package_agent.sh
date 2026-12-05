@@ -4,6 +4,10 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-$root/builder/dist/quote-and-deliver}"
+if [ -e "$out" ] && [ ! -f "$out/contract.yaml" -o ! -f "$out/qd_config.json" ]; then
+  echo "refusing to overwrite $out: not a previous agent bundle" >&2
+  exit 1
+fi
 rm -rf "$out"
 mkdir -p "$out"
 cp -R "$root/harness/." "$out/"
