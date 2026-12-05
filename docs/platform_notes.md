@@ -153,11 +153,22 @@ Source: <https://modal.com/docs/guide/model-api-pricing.md>, retrieved 2026-12-0
   Valkyrie repo checkout. Sandboxes use the local Docker provider. No hosted Valkyrie credentials are needed.
   - Model keys are still needed for the agent to do anything (Modal proxy token).
   - Docker sandboxes require unrestricted egress in every stage.
-- Local secrets file: `<Valkyrie checkout>/.env`, keyed by env var name (`OPENAI_API_KEY=...`), not by the contract's secret name.
-  - A run fails with `SecretsError` if any declared env var is missing, even when the agent never calls a model. Dummy values work for `scripted:oracle`.
+- Local secrets file: `<Valkyrie checkout>/.env`, keyed by env var name (`MODAL_MODEL_KEY=...`), not by the contract's secret name.
+  - A run fails with `SecretsError` if any declared env var is missing, even when the agent never calls a model. A dummy value works for `scripted:oracle`.
   - The Tracker reads `.env` only at start: restart it after editing.
 
+### Model secrets in `harness/contract.yaml`
+
+- Hosted: `valk secret set modal-model-key 'wk-....ws-...'`. The contract maps it to `MODAL_MODEL_KEY`.
+- `MODAL_MODEL_API_URL` comes from `-k modal_url https://<workspace>--<model-api>.modal.direct` (the harness adds `/v1`).
+  - Or store a JSON secret `{"MODAL_MODEL_KEY": ..., "MODAL_MODEL_API_URL": ...}` and add `-s MODAL_MODEL_API_URL modal-model-key`.
+- OpenAI-compatible fallback is optional: `-k llm_provider openai -s OPENAI_API_KEY <secret> -s OPENAI_BASE_URL <secret>`.
+
 ### Local end-to-end run (scripted oracle, no hosted credentials)
+
+- One command: `scripts/local_run.sh datasets/shape_twins diamond scripted:oracle` (needs `make install` in `$VALKYRIE_DIR`, default `~/Valkyrie`).
+  - It starts the Tracker if needed, bakes oracle inputs into a throwaway bundle for `scripted:*`, runs one task, downloads to `~/qd_runs/<model>`, and prints the reward.
+  - Real model: `MODAL_MODEL_KEY=wk-... scripts/local_run.sh <dataset> <task> <model> -k modal_url https://...`.
 
 - Result: shape-diamond graded `reward.json` = `{"reward": 1}`, scorecard `delivered=true`, `cost_ratio=1.00`, `time_ratio=0.98`.
 - Steps, from the Valkyrie checkout and then this repo:
@@ -166,6 +177,6 @@ Source: <https://modal.com/docs/guide/model-api-pricing.md>, retrieved 2026-12-0
   3. `valk agent push /tmp/bundle`.
   4. `valk run start --agent quote-and-deliver --dataset <dir with diamond/ + metric.py> --model scripted:oracle --provider docker`.
   5. `valk run download <run-id> --output out`.
-- Test-only oracle inputs: copy `tests/truth_dag.json` and `solution/` into `<bundle>/oracle_task/`, and prefix `run_cmd` with `QD_ORACLE_TASK_DIR=/bundle/quote-and-deliver/oracle_task`. Never put them in the dataset.
+- Test-only oracle inputs: copy `tests/truth_dag.json` and `solution/` into `<bundle>/oracle_task/`, and add `QD_ORACLE_TASK_DIR=/bundle/quote-and-deliver/oracle_task` to `run_cmd`. Never put them in the dataset.
 - Download layout per task: `<task>/{quote.json,ledger.jsonl,exec_dag.json}`, `<task>/agent_output/tmp/qd_artifacts/` (incl. `transcript/`), and `<task>/verifier_output/verifier/{scorecard.json,reward.json,reward.txt,junit/}`.
   - `analysis/analyze.py` reads this layout directly: put each model's download under `RUNS_ROOT/<model>/`.
