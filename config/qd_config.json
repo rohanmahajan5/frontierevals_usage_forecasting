@@ -1,0 +1,19 @@
+{
+  "_comment": "Single source of config for harness and scorer. Rate card and prices are PLACEHOLDERS until fixed before final runs.",
+  "band_B": 1.5,
+  "rate_card": {
+    "PREFILL_TPS": 5000.0,
+    "DECODE_TPS": 50.0,
+    "CALL_OVERHEAD_S": 1.0,
+    "TOOL_TIME_CAP_S": 120.0,
+    "CHEAP_TOOL_S": 0.5
+  },
+  "caps": {
+    "INSPECT_MAX_TOOL_CALLS": 20,
+    "MAX_TOTAL_TOKENS": 2000000,
+    "MAX_SIM_MINUTES": 120
+  },
+  "prices_usd_per_mtok": {
+    "_default": {"input": 1.0, "output": 4.0, "cached_input": 0.25}
+  }
+}
