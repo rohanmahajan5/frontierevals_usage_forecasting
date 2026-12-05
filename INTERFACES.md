@@ -81,6 +81,7 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
   ```
   - `agent`: `"orchestrator"` or `"sub:<task_id>"`. `phase`: `plan` | `quote` | `execute`. `kind`: `model` | `tool`.
   - Actual input tokens = `input_tokens + cached_tokens`; actual output tokens = `output_tokens`.
+  - `"usage_estimated": true` may appear on a model record when the endpoint returned no `usage`.
   - For `kind=tool`: `tool` = tool name, `tool_real_s` = measured real seconds (null for cheap tools), token fields 0.
   - `hash = sha256(prev_hash + canonical_json(record without "hash" and "prev_hash"))`, canonical_json = `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.
 - `exec_dag.json`:
@@ -90,6 +91,7 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
               "realized_depends_on": ["tokenizer"], "summary": "..."}],
    "finish_s": 400.2}
   ```
+  Each task also carries `agent`, `status` and `files_written`; the top level also carries the orchestrator's `report`. `status` other than `finished` means the episode hit a cap.
 - `transcript/<agent>.json`: full message log per agent.
 - `actuals_override.json` (optional, only for non-harness runs): `{"input_tokens": 0, "output_tokens": 0, "makespan_s": 900, "source": "..."}`. The scorer uses it only if `ledger.jsonl` is absent and records `source` in the scorecard.
 
