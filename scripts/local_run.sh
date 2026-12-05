@@ -2,11 +2,12 @@
 # One-command local Valkyrie run (local Tracker + Docker sandboxes). See docs/platform_notes.md §9.
 # Usage: scripts/local_run.sh <dataset_dir> <task> <model> [extra `valk run start` args...]
 #   scripts/local_run.sh datasets/shape_twins diamond scripted:oracle
-#   scripts/local_run.sh datasets/shape_twins diamond moonshotai/Kimi-K3 -k modal_url https://<ws>--<api>.modal.direct
-# Env: VALKYRIE_DIR (default ~/Valkyrie, after `make install`), MODAL_MODEL_KEY (real models), OUT (results dir, default ~/qd_runs/<model>).
+#   MODAL_MODEL_KEY=wk-... MODAL_MODEL_API_URL=https://<ws>--<api>.modal.direct scripts/local_run.sh datasets/shape_twins diamond moonshotai/Kimi-K3
+# Env: VALKYRIE_DIR (default ~/Valkyrie, after `make install`), MODAL_MODEL_KEY + MODAL_MODEL_API_URL (real models),
+#   OUT (results dir, default ~/qd_runs/<model>; only OUT/<task> is replaced).
 # scripted:* models get the task's truth_dag.json + solution/ baked into a throwaway bundle copy only.
 set -euo pipefail
-[ $# -ge 3 ] || { sed -n 3,6p "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n 3,7p "$0"; exit 2; }
 dataset="$(cd "$1" && pwd)"; task="$2"; model="$3"; shift 3
 root="$(cd "$(dirname "$0")/.." && pwd)"
 vdir="${VALKYRIE_DIR:-$HOME/Valkyrie}"
@@ -16,16 +17,27 @@ out="${OUT:-$HOME/qd_runs/$(echo "$model" | tr '/:' '__')}"
 [ -d "$dataset/$task" ] || { echo "no task $dataset/$task" >&2; exit 1; }
 
 # Local secrets are keyed by env var name and read only when the Tracker starts.
-envfile="$vdir/.env"; touch "$envfile"
-key="${MODAL_MODEL_KEY:-}"
-if ! grep -q '^MODAL_MODEL_KEY=' "$envfile"; then
-  if [ -z "$key" ]; then
-    case "$model" in scripted:*) key=dummy-not-used ;; *) echo "set MODAL_MODEL_KEY (Modal proxy token wk-...ws-...)" >&2; exit 1 ;; esac
-  fi
-  echo "MODAL_MODEL_KEY=$key" >> "$envfile"
-  if curl -s -o /dev/null "$tracker"; then
-    echo "added MODAL_MODEL_KEY to $envfile: restart the Tracker (Ctrl+C, then valk tracker start) and rerun" >&2; exit 1
-  fi
+envfile="$vdir/.env"; (umask 077; touch "$envfile"); chmod 600 "$envfile"
+changed=0
+set_secret() {
+  local cur; cur="$(grep -m1 "^$1=" "$envfile" | cut -d= -f2- || true)"
+  [ "$cur" = "$2" ] && return
+  { grep -v "^$1=" "$envfile" || true; echo "$1=$2"; } > "$envfile.tmp"; chmod 600 "$envfile.tmp"; mv "$envfile.tmp" "$envfile"
+  changed=1
+}
+cur_key="$(grep -m1 '^MODAL_MODEL_KEY=' "$envfile" | cut -d= -f2- || true)"
+case "$model" in
+  scripted:*) [ -n "${MODAL_MODEL_KEY:-}" ] && set_secret MODAL_MODEL_KEY "$MODAL_MODEL_KEY"
+              [ -n "$cur_key" ] || set_secret MODAL_MODEL_KEY dummy-not-used ;;
+  *) if [ -n "${MODAL_MODEL_KEY:-}" ]; then set_secret MODAL_MODEL_KEY "$MODAL_MODEL_KEY"
+     elif [ -z "$cur_key" ] || [ "$cur_key" = dummy-not-used ]; then
+       echo "set MODAL_MODEL_KEY (Modal proxy token wk-...ws-...)" >&2; exit 1
+     fi
+     if [ -n "${MODAL_MODEL_API_URL:-}" ]; then set_secret MODAL_MODEL_API_URL "$MODAL_MODEL_API_URL"; fi
+     if grep -q '^MODAL_MODEL_API_URL=' "$envfile"; then set -- -s MODAL_MODEL_API_URL MODAL_MODEL_API_URL "$@"; fi ;;
+esac
+if [ "$changed" = 1 ] && curl -s -o /dev/null "$tracker"; then
+  echo "updated secrets in $envfile: restart the Tracker (Ctrl+C, then valk tracker start) and rerun" >&2; exit 1
 fi
 
 if ! curl -s -o /dev/null "$tracker"; then
@@ -63,8 +75,8 @@ while :; do
 done
 valk run show "$run_id" | tail -3
 
-rm -rf "$out"; mkdir -p "$out"
-valk run download "$run_id" --output "$out" >/dev/null
+valk run download "$run_id" --output "$work/dl" >/dev/null
+mkdir -p "$out"; rm -rf "${out:?}/$task"; mv "$work/dl/$task" "$out/$task"
 echo "run $run_id -> $out"
 v="$out/$task/verifier_output/verifier"
 if [ -f "$v/reward.json" ]; then
