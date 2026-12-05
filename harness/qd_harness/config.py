@@ -17,6 +17,18 @@ def config_search_paths(explicit=None):
     return paths
 
 
+def _harness_defaults():
+    return json.loads(HARNESS_CONFIG.read_text())
+
+
+def _merge(base, override):
+    """Nested dicts merge key by key; any other value in `override` replaces the base value."""
+    out = dict(base)
+    for key, value in override.items():
+        out[key] = _merge(base[key], value) if isinstance(value, dict) and isinstance(base.get(key), dict) else value
+    return out
+
+
 def load_config(explicit=None):
     """qd_config.json from the search path; harness_config.json under cfg["harness"]
     (keys in a qd_config "harness" block override it)."""
@@ -26,14 +38,15 @@ def load_config(explicit=None):
     else:
         raise FileNotFoundError(f"qd_config.json not found; searched {[str(p) for p in config_search_paths(explicit)]}")
     cfg = json.loads(path.read_text())
-    cfg["harness"] = {**json.loads(HARNESS_CONFIG.read_text()), **cfg.get("harness", {})}
+    cfg["harness"] = _merge(_harness_defaults(), cfg.get("harness", {}))
     cfg["_path"] = str(path)
     return cfg
 
 
 def secret_env_names(cfg):
-    """Env vars holding API keys; stripped from every subprocess the agents start."""
+    """Env vars holding API keys (configured and default names); stripped from every subprocess the agents start."""
     names = []
-    for provider in cfg["harness"]["providers"].values():
-        names += provider.get("key_env", []) + provider.get("token_pair_env", [])
-    return names
+    for providers in (cfg["harness"]["providers"], _harness_defaults()["providers"]):
+        for provider in providers.values():
+            names += provider.get("key_env", []) + provider.get("token_pair_env", [])
+    return list(dict.fromkeys(names))
