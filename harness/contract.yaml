@@ -10,24 +10,43 @@ install_cmd: >-
 
 run_cmd: >-
   mkdir -p /tmp/qd_artifacts &&
+  if [ -n "{modal_url}" ]; then export MODAL_MODEL_API_URL="{modal_url}"; fi &&
   QD_ARTIFACTS_DIR=/tmp/qd_artifacts
   python3 /bundle/quote-and-deliver/run_agent.py
   --problem-statement "{problem_statement_path}"
   --model "{model}"
+  --provider "{llm_provider}"
   --artifacts-dir /tmp/qd_artifacts
 
 defaults:
   model:
     type: str
     required: true
-    description: Model name passed to the OpenAI-compatible endpoint (Modal Model API).
+    description: Model ID on the Modal Model API (e.g. moonshotai/Kimi-K3), or scripted:oracle for tests.
 
-# One JSON secret holding both keys, e.g.
-#   valk secret set modal-model-api '{"OPENAI_API_KEY": "wk-...ws-...", "OPENAI_BASE_URL": "https://.../v1"}'
-# OPENAI_BASE_URL must come from a secret, otherwise a project model gateway rewrites it.
+kwargs:
+  modal_url:
+    type: str
+    required: false
+    default: ""
+    description: Modal Model API service URL (https://<workspace>--<model-api>.modal.direct); the harness adds /v1.
+  llm_provider:
+    type: str
+    required: false
+    default: auto
+    choices: [auto, modal, openai]
+    description: Harness --provider. auto = modal when MODAL_MODEL_API_URL is set, else openai.
+
+# Modal (default). The key comes from a Valkyrie secret, the URL from -k modal_url or the same JSON secret:
+#   valk secret set modal-model-key 'wk-....ws-...'
+#   valk run start ... --model moonshotai/Kimi-K3 -k modal_url https://<workspace>--<model-api>.modal.direct
+# or a JSON secret holding both keys, then also map the URL:
+#   valk secret set modal-model-key '{"MODAL_MODEL_KEY": "wk-....ws-...", "MODAL_MODEL_API_URL": "https://..."}'
+#   valk run start ... -s MODAL_MODEL_API_URL modal-model-key
+# OpenAI-compatible fallback (optional, not mapped by default):
+#   valk run start ... -k llm_provider openai -s OPENAI_API_KEY <secret> -s OPENAI_BASE_URL <secret>
 secrets:
-  OPENAI_API_KEY: modal-model-api
-  OPENAI_BASE_URL: modal-model-api
+  MODAL_MODEL_KEY: modal-model-key
 
 install_egress: "*"
 
