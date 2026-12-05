@@ -47,5 +47,5 @@
   "integration_tests": [
     "test_integration.py"
   ],
-  "derivation": "Fixed by the task spec: each unit's public API takes the upstream unit's type, and the oracle's relative imports (tabkit/*.py) match these edges exactly."
+  "derivation": "Fixed by the task spec: each unit's public API takes the upstream unit's type, and the oracle's relative imports match these edges exactly."
 }

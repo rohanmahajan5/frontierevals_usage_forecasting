@@ -72,8 +72,6 @@ def test_infer_type():
     assert infer_type([date(2020, 1, 1), None]) == "date"
     assert infer_type([date(2020, 1, 1), 1]) == "str"
     assert infer_type(["x", 1]) == "str"
-
-
 from datetime import date
 
 import pytest
