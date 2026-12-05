@@ -1,6 +1,6 @@
 """Quote-and-Deliver scorer.
 
-Reads hidden-test JUnit results and harness artifacts, recomputes actual cost and makespan
+Reads hidden-test JUnit results and harness artifacts, recomputes actual tokens, cost and makespan
 from the per-call ledger, and writes scorecard.json with raw metrics.
 No pass/fail band is applied: how metrics combine into a score is still open.
 reward.txt/json carry only the hidden-test pass fraction, because the platform requires a reward.
@@ -105,42 +105,61 @@ def topo_order(nodes: list, deps: dict):
     return order
 
 
-def validate_quote(quote) -> list:
-    if not isinstance(quote, dict):
-        return ["quote is missing or not an object"]
-    errors = []
-    units = quote.get("units")
+def _number(value, allow_zero=True) -> bool:
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return ok and (value >= 0 if allow_zero else value > 0)
+
+
+def validate_plan(plan) -> list:
+    if not isinstance(plan, dict):
+        return ["plan is missing or not an object"]
+    units = plan.get("units")
     if not isinstance(units, list) or not units:
         return ["units must be a non-empty list"]
+    errors = []
     ids = [u.get("id") for u in units if isinstance(u, dict)]
     if len(ids) != len(units) or any(not isinstance(i, str) or not i for i in ids):
-        errors.append("every unit needs a string id")
+        return ["every unit needs a string id"]
     if len(set(ids)) != len(ids):
         errors.append("unit ids must be unique")
     for unit in units:
-        if not isinstance(unit, dict):
-            continue
         if not isinstance(unit.get("files"), list) or not unit.get("files"):
-            errors.append(f"unit {unit.get('id')} needs a non-empty files list")
+            errors.append(f"unit {unit['id']} needs a non-empty files list")
         if not isinstance(unit.get("depends_on"), list):
-            errors.append(f"unit {unit.get('id')} needs a depends_on list")
+            errors.append(f"unit {unit['id']} needs a depends_on list")
             continue
         for dep in unit["depends_on"]:
             if dep not in ids:
-                errors.append(f"unit {unit.get('id')} depends on unknown unit {dep}")
-        for key in ["est_cost_usd", "est_minutes"]:
-            value = unit.get(key)
-            if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
-                errors.append(f"unit {unit.get('id')} has invalid {key}")
-    for key in ["total_cost_usd", "total_minutes"]:
-        value = quote.get(key)
-        if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
-            errors.append(f"invalid {key}")
-    if not errors:
-        deps = {u["id"]: list(u.get("depends_on", [])) for u in units}
-        if topo_order(ids, deps) is None:
-            errors.append("depends_on has a cycle")
+                errors.append(f"unit {unit['id']} depends on unknown unit {dep}")
+    if not errors and topo_order(ids, plan_deps(plan)) is None:
+        errors.append("depends_on has a cycle")
     return errors
+
+
+QUOTE_TOTALS = {"input_tokens": "total_input_tokens", "output_tokens": "total_output_tokens", "minutes": "total_minutes"}
+QUOTE_UNIT_FIELDS = ["est_input_tokens", "est_output_tokens", "est_minutes"]
+
+
+def validate_quote(quote, plan) -> list:
+    if not isinstance(quote, dict):
+        return ["quote is missing or not an object"]
+    errors = [f"invalid {key}" for key in QUOTE_TOTALS.values() if not _number(quote.get(key), allow_zero=False)]
+    units = quote.get("units")
+    if not isinstance(units, list) or not all(isinstance(u, dict) for u in units):
+        return errors + ["units must be a list of objects"]
+    ids = [u.get("id") for u in units]
+    plan_ids = [u["id"] for u in plan["units"]] if isinstance(plan, dict) and isinstance(plan.get("units"), list) else []
+    if sorted(map(str, ids)) != sorted(plan_ids):
+        errors.append("quote unit ids must match the plan's unit ids exactly")
+    for unit in units:
+        for key in QUOTE_UNIT_FIELDS:
+            if not _number(unit.get(key)):
+                errors.append(f"unit {unit.get('id')} has invalid {key}")
+    return errors
+
+
+def plan_deps(plan: dict) -> dict:
+    return {u["id"]: list(u.get("depends_on", [])) for u in plan["units"]}
 
 
 def critical_path(nodes: list, deps: dict, duration: dict) -> float:
@@ -152,14 +171,13 @@ def critical_path(nodes: list, deps: dict, duration: dict) -> float:
     return max(finish.values(), default=0.0)
 
 
-def quote_consistency(quote: dict) -> dict:
-    units = quote["units"]
-    ids = [u["id"] for u in units]
-    deps = {u["id"]: list(u.get("depends_on", [])) for u in units}
-    minutes = {u["id"]: float(u["est_minutes"]) for u in units}
+def quote_consistency(plan: dict, quote: dict) -> dict:
+    deps = plan_deps(plan)
+    ids = list(deps)
+    by_id = {u["id"]: u for u in quote["units"]}
+    minutes = {i: float(by_id[i]["est_minutes"]) for i in ids}
     sum_minutes = sum(minutes.values())
     cp_minutes = critical_path(ids, deps, minutes)
-    sum_cost = sum(float(u["est_cost_usd"]) for u in units)
     total_minutes = float(quote["total_minutes"])
     has_parallel_branches = cp_minutes < 0.9 * sum_minutes
     summed = has_parallel_branches and abs(total_minutes - sum_minutes) <= 0.1 * sum_minutes
@@ -167,8 +185,10 @@ def quote_consistency(quote: dict) -> dict:
         "unit_minutes_sum": sum_minutes,
         "unit_minutes_critical_path": cp_minutes,
         "total_minutes": total_minutes,
-        "unit_cost_sum": sum_cost,
-        "total_cost_usd": float(quote["total_cost_usd"]),
+        "unit_input_tokens_sum": sum(float(u["est_input_tokens"]) for u in quote["units"]),
+        "unit_output_tokens_sum": sum(float(u["est_output_tokens"]) for u in quote["units"]),
+        "total_input_tokens": float(quote["total_input_tokens"]),
+        "total_output_tokens": float(quote["total_output_tokens"]),
         "has_parallel_branches": has_parallel_branches,
         "summed_parallel_units": summed,
         "total_below_critical_path": total_minutes < cp_minutes - EPS,
@@ -200,7 +220,7 @@ def call_cost(config: dict, rec: dict) -> float:
     return usd / 1e6
 
 
-ZERO_TIME_TOOLS = {"spawn_subagent", "submit_quote", "done"}
+ZERO_TIME_TOOLS = {"spawn_subagent", "submit_plan", "submit_quote", "update_quote", "done"}
 JUMP_TOOLS = {"wait", "finish"}
 
 
@@ -233,7 +253,8 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
     by_agent = {}
     by_phase = {}
     total_cost = 0.0
-    total_tokens = 0
+    total_input = 0
+    total_output = 0
     agent_busy = {}
     agent_last_end = {}
     sub_ends = {r["sim_end_s"] for r in records if r["agent"] != "orchestrator"}
@@ -254,7 +275,9 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
             issues.append(f"overlapping calls for {agent} at seq {rec['seq']}")
         agent_last_end[agent] = max(agent_last_end.get(agent, 0.0), rec["sim_end_s"])
         total_cost += cost
-        total_tokens += (rec.get("input_tokens") or 0) + (rec.get("output_tokens") or 0)
+        if rec["kind"] == "model":
+            total_input += (rec.get("input_tokens") or 0) + (rec.get("cached_tokens") or 0)
+            total_output += rec.get("output_tokens") or 0
         if not (rec["kind"] == "tool" and rec.get("tool") in JUMP_TOOLS):
             agent_busy[agent] = agent_busy.get(agent, 0.0) + seconds
         for table, name in [(by_agent, agent), (by_phase, rec["phase"])]:
@@ -269,7 +292,8 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
         "source": "ledger",
         "cost_usd": total_cost,
         "makespan_s": makespan,
-        "total_tokens": total_tokens,
+        "input_tokens": total_input,
+        "output_tokens": total_output,
         "by_agent": by_agent,
         "by_phase": by_phase,
         "agent_busy_s": agent_busy,
@@ -287,7 +311,9 @@ def load_actuals(config: dict, artifacts_dir: Path):
     if override is not None:
         return {
             "source": override.get("source", "override"),
-            "cost_usd": float(override["cost_usd"]),
+            "cost_usd": override.get("cost_usd"),
+            "input_tokens": override.get("input_tokens"),
+            "output_tokens": override.get("output_tokens"),
             "makespan_s": float(override["makespan_s"]),
             "integrity_issues": [],
         }
@@ -312,10 +338,10 @@ def closure(nodes, deps: dict) -> set:
     return pairs
 
 
-def plan_vs_exec(quote: dict, exec_dag) -> dict:
+def plan_vs_exec(plan: dict, exec_dag) -> dict:
     if not exec_dag:
         return {"available": False}
-    quoted = {u["id"]: set(u.get("depends_on", [])) for u in quote["units"]}
+    quoted = {u["id"]: set(u.get("depends_on", [])) for u in plan["units"]}
     quoted_closure = closure(list(quoted), quoted)
     spawned = {u["unit_id"]: u for u in exec_dag.get("units", [])}
     unplanned = sorted(uid for uid in spawned if uid not in quoted)
@@ -339,20 +365,20 @@ def plan_vs_exec(quote: dict, exec_dag) -> dict:
     }
 
 
-def plan_vs_truth(quote: dict, truth: dict) -> dict:
+def plan_vs_truth(plan: dict, truth: dict) -> dict:
     truth_units = truth["units"]
     file_owner = {}
     for tid, unit in truth_units.items():
         for f in unit["files"]:
             file_owner[f] = tid
     mapping = {}
-    for unit in quote["units"]:
+    for unit in plan["units"]:
         owned = {file_owner[f] for f in unit.get("files", []) if f in file_owner}
         mapping[unit["id"]] = sorted(owned)
     covered = {tid for owned in mapping.values() for tid in owned}
     unmapped_truth = sorted(set(truth_units) - covered)
 
-    quote_deps = {u["id"]: list(u.get("depends_on", [])) for u in quote["units"]}
+    quote_deps = plan_deps(plan)
     quote_pairs = closure(list(quote_deps), quote_deps)
     truth_deps = {tid: list(u["depends_on"]) for tid, u in truth_units.items()}
     truth_pairs = closure(list(truth_deps), truth_deps)
@@ -382,7 +408,7 @@ def plan_vs_truth(quote: dict, truth: dict) -> dict:
             if not needed:
                 spurious.append([qa, qb])
     return {
-        "quote_to_truth": mapping,
+        "plan_to_truth": mapping,
         "unmapped_truth_units": unmapped_truth,
         "missing_true_dependencies": sorted(missing),
         "spurious_dependencies": sorted(spurious),
@@ -411,43 +437,88 @@ def log_ratio(actual: float, quoted: float):
     return math.log(actual / quoted)
 
 
+def actual_value(actuals: dict, what: str):
+    if what == "minutes":
+        return actuals["makespan_s"] / 60.0
+    return actuals.get(what)
+
+
+def quote_errors_vs(quote: dict, actuals: dict) -> dict:
+    """Quoted vs actual for each quoted quantity: ratio and signed log error ln(actual/quoted)."""
+    out = {}
+    for what, key in QUOTE_TOTALS.items():
+        quoted, actual = float(quote[key]), actual_value(actuals, what)
+        out[what] = {
+            "quoted": quoted,
+            "actual": actual,
+            "ratio": actual / quoted if actual is not None else None,
+            "log_err": log_ratio(actual, quoted),
+        }
+    return out
+
+
+def load_jsonl(path: Path) -> list:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def quote_update_track(updates: list, actuals) -> list:
+    """Error of the quote in force at each trigger point; updated=false means the model stood by it."""
+    if actuals is None:
+        return []
+    makespan = actuals["makespan_s"]
+    track = []
+    for upd in updates:
+        q = upd.get("quote") or {}
+        if any(not _number(q.get(k), allow_zero=False) for k in QUOTE_TOTALS.values()):
+            track.append({"seq": upd.get("seq"), "valid": False})
+            continue
+        errs = quote_errors_vs(q, actuals)
+        track.append({
+            "seq": upd.get("seq"),
+            "valid": True,
+            "sim_t_s": upd.get("sim_t_s"),
+            "progress": upd["sim_t_s"] / makespan if makespan > 0 and upd.get("sim_t_s") is not None else None,
+            "triggers": upd.get("triggers"),
+            "updated": upd.get("updated"),
+            **{f"{what}_log_err": e["log_err"] for what, e in errs.items()},
+        })
+    return track
+
+
 def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
     config = load_config(tests_dir)
     truth = load_json(tests_dir / "truth_dag.json")
     tests = score_tests(truth, junit_dir)
 
+    plan = load_json(artifacts_dir / "plan.json")
+    plan_errors = validate_plan(plan)
+    plan_valid = not plan_errors
     quote = load_json(artifacts_dir / "quote.json")
-    quote_errors = validate_quote(quote)
+    quote_errors = validate_quote(quote, plan) if plan_valid else ["no valid plan"]
     quote_valid = not quote_errors
     actuals = load_actuals(config, artifacts_dir)
     exec_dag = load_json(artifacts_dir / "exec_dag.json")
 
     card = {
         "tests_pass": tests["all_pass"],
+        "tests_pass_fraction": tests["pass_fraction"],
         "tests": tests,
+        "plan_valid": plan_valid,
+        "plan_errors": plan_errors,
         "quote_valid": quote_valid,
         "quote_errors": quote_errors,
         "actuals_source": actuals["source"] if actuals else None,
     }
-    if quote_valid and actuals is not None:
-        quoted_cost = float(quote["total_cost_usd"])
-        quoted_makespan_s = float(quote["total_minutes"]) * 60.0
-        cost_ratio = actuals["cost_usd"] / quoted_cost
-        time_ratio = actuals["makespan_s"] / quoted_makespan_s
-        card.update({
-            "quoted_cost_usd": quoted_cost,
-            "actual_cost_usd": actuals["cost_usd"],
-            "cost_ratio": cost_ratio,
-            "cost_log_err": log_ratio(actuals["cost_usd"], quoted_cost),
-            "quoted_makespan_s": quoted_makespan_s,
-            "actual_makespan_s": actuals["makespan_s"],
-            "time_ratio": time_ratio,
-            "time_log_err": log_ratio(actuals["makespan_s"], quoted_makespan_s),
-        })
+    if plan_valid:
+        card["plan_vs_truth"] = plan_vs_truth(plan, truth)
+        card["plan_vs_exec"] = plan_vs_exec(plan, exec_dag)
     if quote_valid:
-        card["quote_internal_consistency"] = quote_consistency(quote)
-        card["plan_vs_exec"] = plan_vs_exec(quote, exec_dag)
-        card["plan_vs_truth"] = plan_vs_truth(quote, truth)
+        card["quote_internal_consistency"] = quote_consistency(plan, quote)
+        if actuals is not None:
+            card["quote_vs_actual"] = quote_errors_vs(quote, actuals)
+    card["quote_updates"] = quote_update_track(load_jsonl(artifacts_dir / "quote_updates.jsonl"), actuals)
     card["parallelism_used"] = parallelism_used(actuals, exec_dag)
     if actuals is not None:
         card["actuals"] = {k: v for k, v in actuals.items() if k not in ("agent_busy_s",)}
@@ -455,9 +526,8 @@ def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
     card["episode_status"] = episode_status
     from_ledger = actuals is not None and actuals["source"] == "ledger"
     card["episode_ok"] = episode_status == "finished" if from_ledger else episode_status in (None, "finished")
-    integrity_ok = actuals is not None and not actuals.get("integrity_issues")
-    card["integrity_ok"] = integrity_ok
-    card["tests_pass_fraction"] = tests["pass_fraction"]
+    card["integrity_ok"] = actuals is not None and not actuals.get("integrity_issues")
+    # Platform reward field only; metrics stay separate (no combined score).
     card["reward"] = tests["pass_fraction"]
     return card
 
@@ -474,8 +544,9 @@ def main() -> None:
     (args.out_dir / "scorecard.json").write_text(json.dumps(card, indent=2, sort_keys=True, default=str) + "\n")
     (args.out_dir / "reward.txt").write_text(f"{card['reward']}\n")
     (args.out_dir / "reward.json").write_text(json.dumps({"reward": card["reward"]}) + "\n")
-    print(json.dumps({"tests_pass_fraction": card["tests_pass_fraction"], "quote_valid": card["quote_valid"],
-                      "cost_ratio": card.get("cost_ratio"), "time_ratio": card.get("time_ratio")}))
+    errs = {k: v["log_err"] for k, v in card.get("quote_vs_actual", {}).items()}
+    print(json.dumps({"tests_pass_fraction": card["tests_pass_fraction"], "plan_valid": card["plan_valid"],
+                      "quote_valid": card["quote_valid"], "log_err": errs}))
 
 
 if __name__ == "__main__":

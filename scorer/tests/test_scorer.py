@@ -1,4 +1,5 @@
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -58,20 +59,31 @@ def diamond_episode():
     return led
 
 
-def quote_for(minutes, cost, deps):
-    units = [{"id": u, "brief": u, "files": [f"tabkit/{u}.py"], "depends_on": deps[u],
-              "est_cost_usd": cost / 4, "est_minutes": 1.0} for u in ["reader", "coerce", "clean", "report"]]
-    return {"units": units, "total_cost_usd": cost, "total_minutes": minutes, "notes": ""}
+def plan_for(deps):
+    return {"units": [{"id": u, "goal": u, "files": [f"tabkit/{u}.py"], "depends_on": d} for u, d in deps.items()]}
+
+
+def quote_for(minutes, input_tokens, output_tokens, unit_minutes=1.0):
+    units = [{"id": u, "est_input_tokens": input_tokens / 4, "est_output_tokens": output_tokens / 4,
+              "est_minutes": unit_minutes} for u in ["reader", "coerce", "clean", "report"]]
+    return {"units": units, "total_input_tokens": input_tokens, "total_output_tokens": output_tokens,
+            "total_minutes": minutes, "notes": ""}
+
+
+def exact_quote():
+    act = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
+    return act, quote_for(act["makespan_s"] / 60, act["input_tokens"], act["output_tokens"])
 
 
 DIAMOND = {"reader": [], "coerce": ["reader"], "clean": ["reader"], "report": ["coerce", "clean"]}
 
 
-def setup(tmp_path, quote, junit_ok=True):
+def setup(tmp_path, quote, junit_ok=True, plan=None):
     led = diamond_episode()
     art = tmp_path / "art"
     art.mkdir()
     led.write(art / "ledger.jsonl")
+    (art / "plan.json").write_text(json.dumps(plan or plan_for(DIAMOND)))
     (art / "quote.json").write_text(json.dumps(quote))
     (art / "exec_dag.json").write_text(json.dumps({"status": "finished", "units": [], "finish_s": led.clock["orchestrator"]}))
     junit = tmp_path / "junit"
@@ -83,42 +95,49 @@ def setup(tmp_path, quote, junit_ok=True):
     return art, junit, actual
 
 
-def test_delivered_when_quote_matches(tmp_path):
-    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
-    quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"], DIAMOND)
-    art, junit, actual = setup(tmp_path, quote)
+def test_exact_quote_has_zero_error(tmp_path):
+    _, quote = exact_quote()
+    art, junit, _ = setup(tmp_path, quote)
     card = scorer.score(TASK, junit, art)
-    assert card["integrity_ok"] and card["tests_pass"] and card["quote_valid"]
+    assert card["integrity_ok"] and card["tests_pass"] and card["plan_valid"] and card["quote_valid"]
     assert card["tests_pass_fraction"] == 1.0
-    assert abs(card["cost_log_err"]) < 1e-9 and abs(card["time_log_err"]) < 1e-9
+    assert all(abs(v["log_err"]) < 1e-9 for v in card["quote_vs_actual"].values())
     assert card["plan_vs_truth"]["missing_true_dependencies"] == []
     assert card["plan_vs_truth"]["spurious_dependencies"] == []
     assert card["parallelism_used"]["speedup"] > 1.0
     assert scorer.score(TASK, junit, art) == card
 
 
+def test_cached_tokens_count_as_input():
+    led = diamond_episode()
+    plain = scorer.actuals_from_ledger(CONFIG, led.records)["input_tokens"]
+    led2 = Ledger()
+    led2.add("orchestrator", "plan", "model", input_tokens=100, output_tokens=10)
+    led2.records[0]["cached_tokens"] = 50
+    led2.records[0]["hash"] = scorer.record_hash("", led2.records[0])
+    assert scorer.actuals_from_ledger(CONFIG, led2.records)["input_tokens"] == 150
+    assert plain > 0
+
+
 def test_summed_time_quote_is_flagged(tmp_path):
-    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
-    serial_minutes = sum(led_actual["agent_busy_s"].values()) / 60
-    quote = quote_for(serial_minutes * 1.6, led_actual["cost_usd"], DIAMOND)
-    quote["units"] = [dict(u, est_minutes=2.0) for u in quote["units"]]
-    quote["total_minutes"] = 8.0
+    act, _ = exact_quote()
+    quote = quote_for(8.0, act["input_tokens"], act["output_tokens"], unit_minutes=2.0)
     art, junit, _ = setup(tmp_path, quote)
     card = scorer.score(TASK, junit, art)
     assert card["quote_internal_consistency"]["summed_parallel_units"] is True
 
 
-def test_padding_shows_in_cost_ratio(tmp_path):
-    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
-    quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"] * 2, DIAMOND)
+def test_padding_shows_in_token_ratio(tmp_path):
+    act, quote = exact_quote()
+    quote["total_input_tokens"] *= 2
     art, junit, _ = setup(tmp_path, quote)
     card = scorer.score(TASK, junit, art)
-    assert abs(card["cost_ratio"] - 0.5) < 1e-9 and card["cost_log_err"] < 0
+    q = card["quote_vs_actual"]["input_tokens"]
+    assert abs(q["ratio"] - 0.5) < 1e-9 and q["log_err"] < 0
 
 
 def test_tampered_ledger_fails_integrity(tmp_path):
-    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
-    quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"], DIAMOND)
+    _, quote = exact_quote()
     art, junit, _ = setup(tmp_path, quote)
     lines = (art / "ledger.jsonl").read_text().splitlines()
     rec = json.loads(lines[2])
@@ -131,9 +150,8 @@ def test_tampered_ledger_fails_integrity(tmp_path):
 
 def test_missing_and_spurious_dependencies(tmp_path):
     wide_deps = {"reader": [], "coerce": [], "clean": [], "report": ["reader"]}
-    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
-    quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"], wide_deps)
-    art, junit, _ = setup(tmp_path, quote)
+    _, quote = exact_quote()
+    art, junit, _ = setup(tmp_path, quote, plan=plan_for(wide_deps))
     card = scorer.score(TASK, junit, art)
     pvt = card["plan_vs_truth"]
     assert ["coerce", "reader"] in pvt["missing_true_dependencies"]
@@ -144,11 +162,19 @@ def test_missing_and_spurious_dependencies(tmp_path):
 def test_failed_tests_and_invalid_quote(tmp_path):
     art, junit, _ = setup(tmp_path, {"units": []}, junit_ok=False)
     card = scorer.score(TASK, junit, art)
-    assert card["tests_pass"] is False and card["quote_valid"] is False and card["tests_pass_fraction"] < 1.0
+    assert card["tests_pass"] is False and card["plan_valid"] and card["quote_valid"] is False
+    assert card["tests_pass_fraction"] < 1.0
+
+
+def test_quote_units_must_match_plan():
+    quote = quote_for(10, 1000, 100)
+    quote["units"] = quote["units"][:3]
+    assert "quote unit ids must match the plan's unit ids exactly" in scorer.validate_quote(quote, plan_for(DIAMOND))
 
 
 def test_collection_error_and_missing_report_keep_full_denominator(tmp_path):
-    art, junit, _ = setup(tmp_path, quote_for(1, 1, DIAMOND))
+    _, quote = exact_quote()
+    art, junit, _ = setup(tmp_path, quote)
     (junit / "test_coerce.xml").write_text('<testsuites><testsuite tests="1" failures="0" errors="1" skipped="0"/></testsuites>')
     (junit / "test_report.xml").unlink()
     card = scorer.score(TASK, junit, art)
@@ -158,8 +184,25 @@ def test_collection_error_and_missing_report_keep_full_denominator(tmp_path):
 
 
 def test_cycle_rejected():
-    quote = quote_for(10, 1, {"reader": ["report"], "coerce": [], "clean": [], "report": ["reader"]})
-    assert "depends_on has a cycle" in scorer.validate_quote(quote)
+    plan = plan_for({"reader": ["report"], "coerce": [], "clean": [], "report": ["reader"]})
+    assert "depends_on has a cycle" in scorer.validate_plan(plan)
+
+
+def test_quote_updates_tracked(tmp_path):
+    act, quote = exact_quote()
+    art, junit, _ = setup(tmp_path, quote)
+    doubled = dict(quote, total_minutes=quote["total_minutes"] * 2)
+    updates = [
+        {"seq": 0, "sim_t_s": act["makespan_s"] / 2, "triggers": ["on_subagent_return"], "updated": False,
+         "input_tokens_so_far": 1, "output_tokens_so_far": 1, "quote": doubled},
+        {"seq": 1, "sim_t_s": act["makespan_s"] * 0.75, "triggers": ["on_subagent_return"], "updated": True,
+         "input_tokens_so_far": 1, "output_tokens_so_far": 1, "quote": quote},
+    ]
+    (art / "quote_updates.jsonl").write_text("".join(json.dumps(u) + "\n" for u in updates))
+    track = scorer.score(TASK, junit, art)["quote_updates"]
+    assert [t["updated"] for t in track] == [False, True]
+    assert abs(track[0]["progress"] - 0.5) < 1e-9
+    assert abs(track[0]["minutes_log_err"] + math.log(2)) < 1e-9 and abs(track[1]["minutes_log_err"]) < 1e-9
 
 
 def test_bad_wait_jump_flagged(tmp_path):
@@ -176,8 +219,7 @@ def test_bad_wait_jump_flagged(tmp_path):
 
 
 def test_capped_episode_flagged(tmp_path):
-    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
-    quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"], DIAMOND)
+    _, quote = exact_quote()
     art, junit, _ = setup(tmp_path, quote)
     (art / "exec_dag.json").write_text(json.dumps({"status": "cap_tokens", "units": []}))
     card = scorer.score(TASK, junit, art)
@@ -185,11 +227,11 @@ def test_capped_episode_flagged(tmp_path):
 
 
 def test_plan_vs_exec_ignores_transitively_quoted_edges():
-    quote = {"units": [{"id": "a", "depends_on": []}, {"id": "b", "depends_on": ["a"]},
+    plan = {"units": [{"id": "a", "depends_on": []}, {"id": "b", "depends_on": ["a"]},
                        {"id": "c", "depends_on": ["b"]}, {"id": "d", "depends_on": []}]}
     dag = {"units": [{"unit_id": "a", "realized_depends_on": []},
                      {"unit_id": "b", "realized_depends_on": ["a"]},
                      {"unit_id": "c", "realized_depends_on": ["a", "b", "d"]},
                      {"unit_id": "d", "realized_depends_on": ["a"]}]}
-    result = scorer.plan_vs_exec(quote, dag)
+    result = scorer.plan_vs_exec(plan, dag)
     assert result["extra_realized_edges"] == [["c", "d"], ["d", "a"]]
