@@ -559,6 +559,9 @@ def public_api(lib: dict, package_dir: Path, test_paths: list[Path]) -> dict[str
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] == package:
                 for alias in node.names:
+                    sub = package_dir / Path(*node.module.split(".")[1:], alias.name)
+                    if sub.is_dir() or sub.with_suffix(".py").exists():
+                        aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
                     add(node.module, alias.name)
             elif isinstance(node, ast.Import):
                 for alias in node.names:
@@ -646,10 +649,12 @@ def build_environment(task: Path, lib: dict, deps: list[str], cache: Path) -> No
     apt = APT_INSTALL.format(pkgs=" ".join(pkgs)) if pkgs else ""
     write(task / "environment" / "Dockerfile", DOCKERFILE.format(apt=apt, deps=" ".join(deps)))
     dropped = {paths["package"], paths["tests"]}
+    package_copies = {hashlib.sha256(p.read_bytes()).digest() for p in paths["package"].rglob("*.py") if p.stat().st_size}
     for src in sorted(paths["project"].rglob("*")):
         rel = src.relative_to(paths["project"])
         if (src.is_dir() or (SKIP_DIRS | AGENT_FILES) & set(rel.parts) or src.name in BUILD_FILES or src.suffix == ".pyc"
-                or any(d == src or d in src.parents for d in dropped) or rel.parts[0].endswith(".egg-info")):
+                or any(d == src or d in src.parents for d in dropped) or rel.parts[0].endswith(".egg-info")
+                or hashlib.sha256(src.read_bytes()).digest() in package_copies):  # e.g. a vendored copy in docs/
             continue
         copy(src, workdir / rel)
     if paths["project"] != paths["upstream"]:  # monorepo: ship the top-level docs too

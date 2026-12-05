@@ -6,7 +6,7 @@ def test_import_0():
 
 
 def test_import_1():
-    from goya.gui import STATE, GoyaTimer, reset_state  # noqa: F401
+    from goya.gui import STATE, GoyaTimer, reset_state, GoyaCheckBox, GoyaCombo, GoyaList, GoyaSlider, GoyaMultiline, GoyaImage, GoyaForm, GoyaButton, GoyaLabel, GoyaTextBox, GoyaRadio, GoyaSwitch, GoyaProgress  # noqa: F401
 
 
 def test_import_2():

@@ -56,6 +56,169 @@ class GoyaTimer(GoyaControl):
 def reset_state():
     ...
 
+class GoyaCheckBox(GoyaControl):
+    kind = 'چک\u200cباکس'
+    _PROPS = {'متن': 'text', 'انتخاب\u200cشده': 'checked'}
+    _EVENTS = ['تغییر']
+
+    def __init__(self, form, text, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+    def fire(self):
+        ...
+
+class GoyaCombo(GoyaControl):
+    """لیست بازشو"""
+    kind = 'کامبو'
+    _PROPS = {'آیتم\u200cها': 'items', 'انتخاب\u200cشده': 'selected'}
+    _EVENTS = ['انتخاب', 'تغییر']
+
+    def __init__(self, form, items, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaList(GoyaControl):
+    """لیست انتخابی — آیتم\u200cها با کلیک انتخاب می\u200cشن"""
+    kind = 'لیست'
+    _PROPS = {'آیتم\u200cها': 'items', 'انتخاب\u200cشده': 'selected'}
+    _EVENTS = ['انتخاب']
+
+    def __init__(self, form, items, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaSlider(GoyaControl):
+    kind = 'لغزنده'
+    _PROPS = {'مقدار': 'value', 'کمینه': 'low', 'بیشینه': 'high'}
+    _EVENTS = ['تغییر']
+
+    def __init__(self, form, low, high, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaMultiline(GoyaControl):
+    kind = 'چندخطی'
+    _PROPS = {'متن': 'text'}
+    _EVENTS = ['تغییر']
+
+    def __init__(self, form, text, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaImage(GoyaControl):
+    kind = 'تصویر'
+    _PROPS = {'فایل': 'file'}
+    _EVENTS = ['کلیک']
+
+    def __init__(self, form, path, x, y):
+        ...
+
+    def set_file(self, path):
+        ...
+
+    def set_on_click(self, fn):
+        ...
+
+    def fire(self):
+        ...
+
+class GoyaForm:
+    """پنجره\u200cی برنامه"""
+    is_goya_widget = True
+
+    def __init__(self, title, width, height):
+        ...
+
+    def goya_get(self, name):
+        ...
+
+    def goya_set(self, name, value):
+        ...
+
+    def run(self):
+        ...
+
+class GoyaButton(GoyaControl):
+    kind = 'دکمه'
+    _PROPS = {'متن': 'text'}
+    _EVENTS = ['کلیک', 'دبل\u200cکلیک']
+
+    def __init__(self, form, text, x, y):
+        ...
+
+    def set_on_click(self, fn):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+    def click(self):
+        ...
+
+class GoyaLabel(GoyaControl):
+    kind = 'برچسب'
+    _PROPS = {'متن': 'text'}
+    _EVENTS = ['کلیک']
+
+    def __init__(self, form, text, x, y):
+        ...
+
+class GoyaTextBox(GoyaControl):
+    kind = 'کادر'
+    _PROPS = {'متن': 'text'}
+    _EVENTS = ['تغییر']
+
+    def __init__(self, form, placeholder, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaRadio(GoyaControl):
+    """دکمه رادیو — رادیوهای یک فرم یک گروه\u200cاند (انتخاب یکی، بقیه خاموش)"""
+    kind = 'رادیو'
+    _PROPS = {'متن': 'text', 'انتخاب\u200cشده': 'checked'}
+    _EVENTS = ['تغییر']
+
+    def __init__(self, form, text, x, y):
+        ...
+
+    def select(self):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaSwitch(GoyaControl):
+    kind = 'کلید'
+    _PROPS = {'متن': 'text', 'روشن': 'on'}
+    _EVENTS = ['تغییر']
+
+    def __init__(self, form, text, x, y):
+        ...
+
+    def bind_event(self, evt, fn):
+        ...
+
+class GoyaProgress(GoyaControl):
+    kind = 'نوار پیشرفت'
+    _PROPS = {'مقدار': 'value'}
+    _EVENTS = []
+
+    def __init__(self, form, x, y):
+        ...
+
 
 
 # goya.interpreter
