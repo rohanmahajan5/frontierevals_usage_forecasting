@@ -421,8 +421,7 @@ class Episode:
         return dag
 
     def write_artifacts(self):
-        if not self.quote_written:
-            self._write_json("quote.json", None)
+        self._write_json("quote.json", self.quote if self.quote_written else None)
         self.ledger.write(self.artifacts / "ledger.jsonl")
         self._write_json("exec_dag.json", self.exec_dag())
         tdir = self.artifacts / "transcript"
