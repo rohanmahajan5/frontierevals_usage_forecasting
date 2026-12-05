@@ -1,120 +1,114 @@
 {
   "units": {
-    "text": {
+    "__init__": {
       "files": [
-        "toon_format/_text.py"
-      ],
-      "depends_on": [],
-      "depends_on_direct": [],
-      "depends_on_transitive": [],
-      "tests": [
-        "test_text.py"
-      ],
-      "hollowed": [
-        "is_number_token",
-        "_escape_char",
-        "quote",
-        "_needs_quotes",
-        "encode_string",
-        "encode_key",
-        "format_decimal",
-        "format_float"
-      ]
-    },
-    "encoder": {
-      "files": [
-        "toon_format/_encoder.py"
+        "toon_format/__init__.py"
       ],
       "depends_on": [
-        "text"
-      ],
-      "depends_on_direct": [
-        "text"
+        "_api",
+        "_errors"
       ],
       "depends_on_transitive": [
-        "text"
+        "_api",
+        "_decoder",
+        "_encoder",
+        "_errors",
+        "_text"
       ],
-      "tests": [
-        "test_encode.py"
-      ],
-      "hollowed": [
-        "_is_primitive",
-        "_shape",
-        "_keyed_shape",
-        "_leaves",
-        "_Encoder.emit",
-        "_Encoder.root",
-        "_Encoder.primitive",
-        "_Encoder.join",
-        "_Encoder.field_list",
-        "_Encoder.fields",
-        "_Encoder.field",
-        "_Encoder.array",
-        "_Encoder.keyed",
-        "_Encoder.item"
-      ]
+      "tests": []
     },
-    "decoder": {
+    "_api": {
+      "files": [
+        "toon_format/_api.py"
+      ],
+      "depends_on": [
+        "_decoder",
+        "_encoder",
+        "_errors",
+        "_text"
+      ],
+      "depends_on_transitive": [
+        "_decoder",
+        "_encoder",
+        "_errors",
+        "_text"
+      ],
+      "tests": []
+    },
+    "_decoder": {
       "files": [
         "toon_format/_decoder.py"
       ],
       "depends_on": [
-        "text"
-      ],
-      "depends_on_direct": [
-        "text"
+        "_errors",
+        "_text"
       ],
       "depends_on_transitive": [
-        "text"
+        "_errors",
+        "_text"
       ],
-      "tests": [
-        "test_decode.py"
+      "tests": []
+    },
+    "_encoder": {
+      "files": [
+        "toon_format/_encoder.py"
       ],
-      "hollowed": [
-        "_split_lines",
-        "_quoted_end",
-        "_find_unquoted",
-        "_split",
-        "_Parser.unescape",
-        "_Parser.quoted",
-        "_Parser.key",
-        "_Parser.primitive",
-        "_Parser.number",
-        "_Parser.values"
-      ]
+      "depends_on": [
+        "_text"
+      ],
+      "depends_on_transitive": [
+        "_text"
+      ],
+      "tests": []
+    },
+    "_errors": {
+      "files": [
+        "toon_format/_errors.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "_text": {
+      "files": [
+        "toon_format/_text.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
     },
     "pydantic": {
       "files": [
         "toon_format/pydantic.py"
       ],
       "depends_on": [
-        "decoder",
-        "encoder"
-      ],
-      "depends_on_direct": [
-        "decoder",
-        "encoder",
-        "text"
+        "_api"
       ],
       "depends_on_transitive": [
-        "decoder",
-        "encoder",
-        "text"
+        "_api",
+        "_decoder",
+        "_encoder",
+        "_errors",
+        "_text"
       ],
-      "tests": [
-        "test_pydantic.py"
-      ],
-      "hollowed": [
-        "ToonPydanticModel.schema_to_toon",
-        "ToonPydanticModel.model_dump_toon",
-        "ToonPydanticModel.model_validate_toon"
-      ]
+      "tests": []
     }
   },
   "integration_tests": [
     "test_api.py",
-    "test_spec_fixtures.py",
-    "test_roundtrip.py"
+    "test_decode.py",
+    "test_encode.py",
+    "test_pydantic.py",
+    "test_roundtrip.py",
+    "test_spec_fixtures.py"
   ],
-  "derivation": "builder/hollowed/build.py (derive_dag) on the original toon-format v1.2.0 source: Python ast reference graph over all functions, classes and methods of the package (imported names, module attributes, same-module names, self.method, a class reference -> all its methods; module-level code -> imported modules). Unit U depends on V if a walk from every node of U's file through non-hollowed code reaches a hollowed function of V's file. depends_on is the transitive reduction; depends_on_direct and depends_on_transitive are the raw relation and its closure."
+  "test_counts": {
+    "test_api.py": 15,
+    "test_decode.py": 39,
+    "test_encode.py": 130,
+    "test_pydantic.py": 6,
+    "test_roundtrip.py": 2,
+    "test_spec_fixtures.py": 1128
+  },
+  "derivation": "builder/hollowed/build.py (import_graph) on the original toon-format v1.2.0 package: one unit per source file; U depends on V if U's file imports V's module anywhere in its ast (relative imports and absolute imports of the package, including function-level and TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive is its closure. This is the library's own structure, recorded for reference: an agent may organise its implementation differently. Tests: the library's whole suite, listed under integration_tests (not mapped to files); test_counts are the oracle's per-file counts."
 }
