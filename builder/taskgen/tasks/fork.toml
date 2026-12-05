@@ -1,0 +1,12 @@
+# fork: reader -> coerce -> clean -> report -> digest (long branch) and reader -> profile -> digest (short branch).
+dataset = "shape_twins"
+package = "tabkit"
+integration = "fork"
+
+[graph]
+reader = { module = "reader", deps = [] }
+coerce = { module = "coerce_table", deps = ["reader"] }
+clean = { module = "clean_typed", deps = ["coerce"] }
+report = { module = "report_typed", deps = ["clean"] }
+profile = { module = "profile", deps = ["reader"] }
+digest = { module = "digest", deps = ["profile", "report"] }

@@ -1,0 +1,3 @@
+provides = "clean"
+imports = ["coerce"]
+api = ["CleanResult", "clean_table"]

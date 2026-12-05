@@ -1,17 +1,13 @@
 # Job: implement `tabkit`, a small table-cleaning toolkit
 
-The repository contains an empty Python package `tabkit/` with four modules. Implement all four so that the package behaves exactly as specified below. Use only the Python standard library (Python 3.10+). Do not rename modules or public names; do not add modules outside `tabkit/` other than tests. A minimal smoke test suite lives in `tests_visible/` (`python -m pytest tests_visible -q`); passing it is necessary but not sufficient.
+The repository contains a Python package `tabkit/` whose modules are stubs. Implement all of them so that the package behaves exactly as specified below. Use only the Python standard library (Python 3.10+). Do not rename modules or public names; do not add modules outside `tabkit/` other than tests. A minimal smoke test suite lives in `tests_visible/` (`python -m pytest tests_visible -q`); passing it is necessary but not sufficient.
 
-The four work units and the file each one owns:
-
-| Unit | File | Public API |
+| Module | File | Public API |
 |---|---|---|
 | reader | `tabkit/reader.py` | `ReadError`, `Table`, `read_table` |
 | coerce | `tabkit/coerce.py` | `coerce_value`, `infer_type`, `TypedTable`, `coerce_table` |
 | clean | `tabkit/clean.py` | `CleanResult`, `clean_table` |
 | report | `tabkit/report.py` | `column_stats`, `build_report` |
-
-Each module builds on the previous one: `coerce` takes `reader`'s `Table`, `clean` takes `coerce`'s `TypedTable`, and `report` takes `clean`'s `CleanResult`. Each module must import the types it consumes from the module that defines them.
 
 ---
 
@@ -100,4 +96,3 @@ Each column line is `| ` + the nine cells joined by ` | ` + ` |`. Cells are: col
 
 `build_report(result: CleanResult) -> str` (where `CleanResult` is `tabkit.clean.CleanResult`): the columns, types and rows come from `result.table`; the counts come from `result`.
 
-These modules are used together like this (chain variant): `build_report(clean_table(coerce_table(read_table(text)), key=..., fill_forward=...))`.

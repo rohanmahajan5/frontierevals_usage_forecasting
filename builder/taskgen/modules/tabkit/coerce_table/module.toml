@@ -1,0 +1,3 @@
+provides = "coerce"
+imports = ["reader"]
+api = ["coerce_value", "infer_type", "TypedTable", "coerce_table"]

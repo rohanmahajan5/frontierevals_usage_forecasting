@@ -1,17 +1,13 @@
 # Job: implement `tabkit`, a small table-cleaning toolkit
 
-The repository contains an empty Python package `tabkit/` with four modules. Implement all four so that the package behaves exactly as specified below. Use only the Python standard library (Python 3.10+). Do not rename modules or public names; do not add modules outside `tabkit/` other than tests. A minimal smoke test suite lives in `tests_visible/` (`python -m pytest tests_visible -q`); passing it is necessary but not sufficient.
+The repository contains a Python package `tabkit/` whose modules are stubs. Implement all of them so that the package behaves exactly as specified below. Use only the Python standard library (Python 3.10+). Do not rename modules or public names; do not add modules outside `tabkit/` other than tests. A minimal smoke test suite lives in `tests_visible/` (`python -m pytest tests_visible -q`); passing it is necessary but not sufficient.
 
-The four work units and the file each one owns:
-
-| Unit | File | Public API |
+| Module | File | Public API |
 |---|---|---|
 | reader | `tabkit/reader.py` | `ReadError`, `Table`, `read_table` |
 | coerce | `tabkit/coerce.py` | `coerce_value`, `infer_type`, `coerce_records` |
 | clean | `tabkit/clean.py` | `CleanResult`, `clean_records` |
 | report | `tabkit/report.py` | `column_stats`, `build_report` |
-
-The four modules are independent: none of them imports another `tabkit` module, and each one's API takes plain Python values (strings, lists, dicts).
 
 ---
 
@@ -98,4 +94,3 @@ Each column line is `| ` + the nine cells joined by ` | ` + ` |`. Cells are: col
 
 `build_report(records: list[dict], types: dict[str, str], stats: dict) -> str`: the columns are the keys of `types`, in order (a key missing from a record counts as `None`); the number of rows is `len(records)`; `stats` has the keys `dropped_empty`, `filled`, `removed_duplicates`.
 
-These modules are used together like this (wide variant): `table = read_table(text)`; `cleaned = clean_records(table.records(), key=..., fill_forward=...)`; `coerced, types = coerce_records(cleaned.records)`; `build_report(coerced, types, {"dropped_empty": cleaned.dropped_empty, "filled": cleaned.filled, "removed_duplicates": cleaned.removed_duplicates})`.

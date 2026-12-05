@@ -1,0 +1,10 @@
+# wide: four independent modules, no edges.
+dataset = "shape_twins"
+package = "tabkit"
+integration = "wide"
+
+[graph]
+reader = { module = "reader", deps = [] }
+coerce = { module = "coerce_records", deps = [] }
+clean = { module = "clean_records", deps = [] }
+report = { module = "report_records", deps = [] }

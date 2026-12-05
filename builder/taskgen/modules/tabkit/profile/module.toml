@@ -1,0 +1,3 @@
+provides = "profile"
+imports = ["reader"]
+api = ["profile_table", "render_profile"]

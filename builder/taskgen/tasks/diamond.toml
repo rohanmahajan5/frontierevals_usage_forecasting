@@ -1,0 +1,10 @@
+# diamond: reader -> {coerce, clean} -> report.
+dataset = "shape_twins"
+package = "tabkit"
+integration = "diamond"
+
+[graph]
+reader = { module = "reader", deps = [] }
+coerce = { module = "coerce_table", deps = ["reader"] }
+clean = { module = "clean_table", deps = ["reader"] }
+report = { module = "report_recoerce", deps = ["clean", "coerce"] }

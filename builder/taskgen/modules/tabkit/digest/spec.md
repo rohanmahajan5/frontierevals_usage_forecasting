@@ -1,0 +1,1 @@
+`build_digest(result: CleanResult, table: Table) -> str` (where `CleanResult` is `tabkit.clean.CleanResult` and `Table` is `tabkit.reader.Table`) returns the text of `tabkit.report.build_report(result)`, then an empty line, then the text of `tabkit.profile.render_profile(tabkit.profile.profile_table(table))`.

@@ -1,0 +1,3 @@
+provides = "reader"
+imports = []
+api = ["ReadError", "Table", "read_table"]

@@ -1,0 +1,3 @@
+provides = "coerce"
+imports = []
+api = ["coerce_value", "infer_type", "coerce_records"]
