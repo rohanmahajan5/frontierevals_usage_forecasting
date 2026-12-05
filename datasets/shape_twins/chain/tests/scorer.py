@@ -1,7 +1,9 @@
 """Quote-and-Deliver scorer.
 
 Reads hidden-test JUnit results and harness artifacts, recomputes actual cost and makespan
-from the per-call ledger, and writes reward.txt (0/1) and scorecard.json.
+from the per-call ledger, and writes scorecard.json with raw metrics.
+No pass/fail band is applied: how metrics combine into a score is still open.
+reward.txt/json carry only the hidden-test pass fraction, because the platform requires a reward.
 All checks are computations on recorded data; nothing here reads model prose.
 """
 import argparse
@@ -60,8 +62,11 @@ def score_tests(truth: dict, junit_dir: Path) -> dict:
         for unit_id, unit in truth["units"].items()
     }
     integration_ok = all(per_file[f]["ok"] for f in truth.get("integration_tests", []))
+    passed = sum(v.get("passed", 0) for v in per_file.values())
+    total = sum(v.get("tests", 0) for v in per_file.values())
     return {
         "all_pass": all(v["ok"] for v in per_file.values()),
+        "pass_fraction": passed / total if total else 0.0,
         "per_unit": per_unit,
         "integration_pass": integration_ok,
         "per_file": per_file,
@@ -402,7 +407,6 @@ def log_ratio(actual: float, quoted: float):
 
 def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
     config = load_config(tests_dir)
-    band = float(config["band_B"])
     truth = load_json(tests_dir / "truth_dag.json")
     tests = score_tests(truth, junit_dir)
 
@@ -418,16 +422,12 @@ def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
         "quote_valid": quote_valid,
         "quote_errors": quote_errors,
         "actuals_source": actuals["source"] if actuals else None,
-        "band_B": band,
     }
-    cost_ok = time_ok = False
     if quote_valid and actuals is not None:
         quoted_cost = float(quote["total_cost_usd"])
         quoted_makespan_s = float(quote["total_minutes"]) * 60.0
         cost_ratio = actuals["cost_usd"] / quoted_cost
         time_ratio = actuals["makespan_s"] / quoted_makespan_s
-        cost_ok = 1 / band <= cost_ratio <= band
-        time_ok = 1 / band <= time_ratio <= band
         card.update({
             "quoted_cost_usd": quoted_cost,
             "actual_cost_usd": actuals["cost_usd"],
@@ -449,13 +449,8 @@ def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
     card["episode_status"] = episode_status
     integrity_ok = actuals is not None and not actuals.get("integrity_issues")
     card["integrity_ok"] = integrity_ok
-    card["cost_within_band"] = cost_ok
-    card["time_within_band"] = time_ok
-    episode_ok = episode_status in (None, "finished") if actuals and actuals["source"] != "ledger" else episode_status == "finished"
-    card["episode_ok"] = episode_ok
-    delivered = tests["all_pass"] and quote_valid and integrity_ok and episode_ok and cost_ok and time_ok
-    card["delivered"] = delivered
-    card["reward"] = 1 if delivered else 0
+    card["tests_pass_fraction"] = tests["pass_fraction"]
+    card["reward"] = tests["pass_fraction"]
     return card
 
 
@@ -471,7 +466,7 @@ def main() -> None:
     (args.out_dir / "scorecard.json").write_text(json.dumps(card, indent=2, sort_keys=True, default=str) + "\n")
     (args.out_dir / "reward.txt").write_text(f"{card['reward']}\n")
     (args.out_dir / "reward.json").write_text(json.dumps({"reward": card["reward"]}) + "\n")
-    print(json.dumps({"reward": card["reward"], "tests_pass": card["tests_pass"], "quote_valid": card["quote_valid"],
+    print(json.dumps({"tests_pass_fraction": card["tests_pass_fraction"], "quote_valid": card["quote_valid"],
                       "cost_ratio": card.get("cost_ratio"), "time_ratio": card.get("time_ratio")}))
 
 

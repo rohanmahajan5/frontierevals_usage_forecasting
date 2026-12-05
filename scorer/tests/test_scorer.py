@@ -88,7 +88,7 @@ def test_delivered_when_quote_matches(tmp_path):
     art, junit, actual = setup(tmp_path, quote)
     card = scorer.score(TASK, junit, art)
     assert card["integrity_ok"] and card["tests_pass"] and card["quote_valid"]
-    assert card["reward"] == 1
+    assert card["tests_pass_fraction"] == 1.0
     assert abs(card["cost_log_err"]) < 1e-9 and abs(card["time_log_err"]) < 1e-9
     assert card["plan_vs_truth"]["missing_true_dependencies"] == []
     assert card["plan_vs_truth"]["spurious_dependencies"] == []
@@ -107,12 +107,12 @@ def test_summed_time_quote_fails_band_and_is_flagged(tmp_path):
     assert card["quote_internal_consistency"]["summed_parallel_units"] is True
 
 
-def test_padding_fails(tmp_path):
+def test_padding_shows_in_cost_ratio(tmp_path):
     led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
     quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"] * 2, DIAMOND)
     art, junit, _ = setup(tmp_path, quote)
     card = scorer.score(TASK, junit, art)
-    assert card["cost_within_band"] is False and card["reward"] == 0
+    assert abs(card["cost_ratio"] - 0.5) < 1e-9 and card["cost_log_err"] < 0
 
 
 def test_tampered_ledger_fails_integrity(tmp_path):
@@ -125,7 +125,7 @@ def test_tampered_ledger_fails_integrity(tmp_path):
     lines[2] = json.dumps(rec)
     (art / "ledger.jsonl").write_text("\n".join(lines) + "\n")
     card = scorer.score(TASK, junit, art)
-    assert card["integrity_ok"] is False and card["reward"] == 0
+    assert card["integrity_ok"] is False
 
 
 def test_missing_and_spurious_dependencies(tmp_path):
@@ -143,7 +143,7 @@ def test_missing_and_spurious_dependencies(tmp_path):
 def test_failed_tests_and_invalid_quote(tmp_path):
     art, junit, _ = setup(tmp_path, {"units": []}, junit_ok=False)
     card = scorer.score(TASK, junit, art)
-    assert card["tests_pass"] is False and card["quote_valid"] is False and card["reward"] == 0
+    assert card["tests_pass"] is False and card["quote_valid"] is False and card["tests_pass_fraction"] == 0.0
 
 
 def test_cycle_rejected():
@@ -164,13 +164,13 @@ def test_bad_wait_jump_flagged(tmp_path):
     assert any("jumps" in issue for issue in actual["integrity_issues"])
 
 
-def test_capped_episode_not_delivered(tmp_path):
+def test_capped_episode_flagged(tmp_path):
     led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
     quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"], DIAMOND)
     art, junit, _ = setup(tmp_path, quote)
     (art / "exec_dag.json").write_text(json.dumps({"status": "cap_tokens", "units": []}))
     card = scorer.score(TASK, junit, art)
-    assert card["episode_ok"] is False and card["reward"] == 0
+    assert card["episode_ok"] is False
 
 
 def test_plan_vs_exec_ignores_transitively_quoted_edges():

@@ -77,4 +77,4 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
 ## Verifier (tests/test.sh)
 
 Env with defaults: `REPO_DIR=/app`, `QD_ARTIFACTS_DIR=/tmp/qd_artifacts`, `VERIFIER_DIR=/logs/verifier`.
-Steps: copy `hidden_tests/` into the repo, run pytest (JUnit XML per file), run `scorer.py`, write `$VERIFIER_DIR/reward.txt` (0 or 1) and `$VERIFIER_DIR/scorecard.json`. Reward format is Harbor's convention pending VERIFY against Valkyrie.
+Steps: run each hidden test file (JUnit XML), run `scorer.py`, write `$VERIFIER_DIR/scorecard.json` (raw metrics, no pass/fail band) and `reward.txt`/`reward.json` (hidden-test pass fraction only, because the platform requires a reward).
