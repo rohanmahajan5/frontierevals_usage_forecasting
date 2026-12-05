@@ -38,6 +38,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import types
 import urllib.error
 import urllib.request
 import zipfile
@@ -78,6 +79,7 @@ SHARED_VERIFIER = {  # repo file -> task file
 }
 DOCKERFILE = "FROM python:3.12-slim\n{apt}RUN python3 -m pip install -q {deps}\nWORKDIR /app\nCOPY workdir/ /app/\n"
 APT_INSTALL = "RUN apt-get update && apt-get install -y --no-install-recommends {pkgs} && rm -rf /var/lib/apt/lists/*\n"
+MODULE_ATTRS = set(vars(types.ModuleType("m"))) | {"__file__", "__path__", "__cached__", "__builtins__", "__dict__"}
 SYSTEM_PACKAGES = {"tkinter": "tk"}  # stdlib modules whose C libraries python:3.12-slim lacks
 SOLVE_SH = """\
 #!/usr/bin/env bash
@@ -568,7 +570,8 @@ def public_api(lib: dict, package_dir: Path, test_paths: list[Path]) -> dict[str
                     if alias.name.split(".")[0] == package:
                         aliases[alias.asname or alias.name.split(".")[0]] = alias.asname and alias.name or package
         for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in aliases:
+            if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in aliases
+                    and node.attr not in MODULE_ATTRS):
                 add(aliases[node.value.id], node.attr)
     return {module: api[module] for module in sorted(api, key=lambda m: (m.count("."), m))}
 
