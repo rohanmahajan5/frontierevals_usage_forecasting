@@ -109,7 +109,12 @@ def validate_quote(quote) -> list:
     for unit in units:
         if not isinstance(unit, dict):
             continue
-        for dep in unit.get("depends_on", []):
+        if not isinstance(unit.get("files"), list) or not unit.get("files"):
+            errors.append(f"unit {unit.get('id')} needs a non-empty files list")
+        if not isinstance(unit.get("depends_on"), list):
+            errors.append(f"unit {unit.get('id')} needs a depends_on list")
+            continue
+        for dep in unit["depends_on"]:
             if dep not in ids:
                 errors.append(f"unit {unit.get('id')} depends on unknown unit {dep}")
         for key in ["est_cost_usd", "est_minutes"]:
