@@ -1,6 +1,7 @@
 """The two steps every agent repeats: one model call, then its tool calls."""
 import json
 
+from . import progress
 from .accounting.caps import CapExceeded
 from .tools import TOOLS, specs
 from .tools.base import ToolContext, ToolError, ToolResult
@@ -13,7 +14,8 @@ async def model_turn(state, agent, phase, tool_names):
     state.ledger.check_token_cap()
     resp = await state.client.complete(agent=agent.name, messages=agent.messages, tools=specs(tool_names))
     agent.messages.append(resp.to_message())
-    state.ledger.record_model(agent.name, phase, agent.clock, resp.usage)
+    rec = state.ledger.record_model(agent.name, phase, agent.clock, resp.usage)
+    progress.model(state, agent, phase, rec, resp)
     return resp
 
 
@@ -50,8 +52,9 @@ async def _execute(state, agent, name, args, allowed):
 async def run_tool(state, agent, phase, name, args, allowed):
     """Run one tool, charge its sim time to the agent's clock, return its output."""
     result = await _execute(state, agent, name, args, allowed)
-    state.ledger.record_tool(agent.name, phase, agent.clock, name, real_s=result.real_s,
-                             advance_to=result.advance_to, fixed_seconds=state.fixed_tool_seconds)
+    rec = state.ledger.record_tool(agent.name, phase, agent.clock, name, real_s=result.real_s,
+                                   advance_to=result.advance_to, fixed_seconds=state.fixed_tool_seconds)
+    progress.tool(state, agent, phase, name, args, rec, result.output)
     return result.output
 
 
@@ -60,7 +63,8 @@ async def call_tool(state, agent, phase, tool_call, allowed):
     try:
         args = parse_args(tool_call)
     except ToolError as exc:
-        state.ledger.record_tool(agent.name, phase, agent.clock, tool_call.name)
+        rec = state.ledger.record_tool(agent.name, phase, agent.clock, tool_call.name)
+        progress.tool(state, agent, phase, tool_call.name, {}, rec, f"Error: {exc}")
         reply(agent, tool_call, f"Error: {exc}")
         return
     reply(agent, tool_call, await run_tool(state, agent, phase, tool_call.name, args, allowed))

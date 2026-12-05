@@ -1,4 +1,5 @@
 """quote_updates.jsonl: one line per trigger firing; updated=false repeats the quote in force."""
+from . import progress
 
 
 def open_point(state, trigger_names):
@@ -12,6 +13,7 @@ def open_point(state, trigger_names):
 
 def record(state, quote):
     state.quote_updates.append({**state.pending_update, "updated": True, "quote": quote})
+    progress.quote_point(state, state.quote_updates[-1])
     state.quote_in_force = quote
     state.pending_update = None
 
@@ -20,4 +22,5 @@ def close_point(state):
     """No update_quote before the next other tool call (or end of turn): stand by the quote in force."""
     if state.pending_update is not None:
         state.quote_updates.append({**state.pending_update, "updated": False, "quote": state.quote_in_force})
+        progress.quote_point(state, state.quote_updates[-1])
         state.pending_update = None

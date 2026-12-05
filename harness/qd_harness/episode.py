@@ -2,6 +2,7 @@
 import asyncio
 import traceback
 
+from . import progress
 from .accounting.caps import CapExceeded
 from .phases import close, execute, plan, quote, setup
 from .subagent import cancel_all
@@ -27,10 +28,11 @@ class Episode:
             state.status, state.error = "error", traceback.format_exc()
         finally:
             await cancel_all(state)
+        progress.episode_end(state)
         close.run(state)
         return state.status
 
     async def _orchestrator_phases(self):
-        await plan.run(self.state)
-        await quote.run(self.state)
-        await execute.run(self.state)
+        for name, phase in (("Plan", plan), ("Quote", quote), ("Execute", execute)):
+            progress.phase(self.state, name)
+            await phase.run(self.state)

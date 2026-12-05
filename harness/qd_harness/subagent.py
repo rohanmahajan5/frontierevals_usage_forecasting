@@ -6,6 +6,7 @@ subagent tool schemas. The harness adds no text of its own.
 import asyncio
 import traceback
 
+from . import progress
 from .accounting.caps import CapExceeded
 from .accounting.sim_clock import SimClock
 from .state import Agent, Subagent
@@ -46,11 +47,13 @@ async def _run(state, sub):
     except asyncio.CancelledError:
         sub.status = "cancelled"
         sub.finish_s = sub.agent.clock.t
+        progress.subagent_end(state, sub)
         raise
     except Exception as exc:
         sub.status, sub.summary = "error", f"ERROR: subagent crashed: {exc!r}"
         sub.agent.messages.append({"role": "harness", "content": traceback.format_exc()})
     sub.finish_s = sub.agent.clock.t
+    progress.subagent_end(state, sub)
 
 
 async def _loop(state, sub):
