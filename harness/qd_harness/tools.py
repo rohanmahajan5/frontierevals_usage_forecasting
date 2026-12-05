@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", "node_modules", ".venv"}
-SECRET_ENV = ("QD_API_KEY", "OPENAI_API_KEY", "MODAL_MODEL_KEY")
+SECRET_ENV = ("QD_API_KEY", "OPENAI_API_KEY", "MODAL_MODEL_KEY", "MODAL_PROXY_TOKEN_ID", "MODAL_PROXY_TOKEN_SECRET")
 
 READ_TOOLS = ("list_dir", "read_file", "grep")
 MEASURED_TOOLS = ("bash", "run_visible_tests")
@@ -110,6 +110,21 @@ class RepoTools:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content)
         return f"Wrote {len(content)} chars to {self._rel(target)}"
+
+    def edit(self, path, old_string, new_string):
+        target = self._resolve(path)
+        if not target.is_file():
+            raise ToolError(f"'{path}' is not a file")
+        if not old_string:
+            raise ToolError("old_string must be non-empty")
+        text = target.read_text()
+        n = text.count(old_string)
+        if n == 0:
+            raise ToolError(f"old_string not found in '{path}'")
+        if n > 1:
+            raise ToolError(f"old_string occurs {n} times in '{path}'; include more context so it occurs exactly once")
+        target.write_text(text.replace(old_string, new_string, 1))
+        return f"Edited {self._rel(target)} (1 replacement)"
 
     async def _run(self, cmd):
         env = {k: v for k, v in os.environ.items() if k not in SECRET_ENV}

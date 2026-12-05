@@ -1,5 +1,5 @@
 {
-  "_comment": "Single source of config for harness and scorer. Rate card and prices are PLACEHOLDERS until fixed before final runs.",
+  "_comment": "Single source of config for harness and scorer. Rate card is a PLACEHOLDER until fixed before final runs. Prices: keyed by the Modal model id passed as --model (modal.com/docs/guide/model-api-pricing, 2026-12-05); _default for anything else.",
   "band_B": 1.5,
   "rate_card": {
     "PREFILL_TPS": 5000.0,
@@ -14,6 +14,21 @@
     "MAX_SIM_MINUTES": 120
   },
   "prices_usd_per_mtok": {
-    "_default": {"input": 1.0, "output": 4.0, "cached_input": 0.25}
+    "_default": {"input": 1.0, "output": 4.0, "cached_input": 0.25},
+    "nvidia/GLM-5.3-Flash-NVFP4": {"input": 0.15, "output": 0.5, "cached_input": 0.03},
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {"input": 0.25, "output": 1.0, "cached_input": 0.005},
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-EU": {"input": 0.375, "output": 1.5, "cached_input": 0.0075},
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast": {"input": 0.5, "output": 2.0, "cached_input": 0.01},
+    "thinkingmachines/inkling-2-small": {"input": 0.3, "output": 1.0, "cached_input": 0.03},
+    "deepseek-ai/DeepSeek-V4.1-Flash": {"input": 0.3, "output": 1.2, "cached_input": 0.03},
+    "zai-org/GLM-5.3-Flash": {"input": 0.45, "output": 1.5, "cached_input": 0.09},
+    "meta-models/Muse-Spark-Open-816B-A42B": {"input": 1.25, "output": 4.25, "cached_input": 0.15},
+    "zai-org/GLM-5.3": {"input": 1.4, "output": 4.4, "cached_input": 0.26},
+    "zai-org/GLM-5.4": {"input": 1.4, "output": 4.4, "cached_input": 0.26},
+    "thinkingmachines/Inkling-NVFP4": {"input": 1.2, "output": 5.0, "cached_input": 0.27},
+    "Qwen/Qwen3.8-2.4T-A95B": {"input": 2.0, "output": 6.0, "cached_input": 0.25},
+    "Qwen/Qwen3.8-Max-VL-Thinking": {"input": 2.0, "output": 6.0, "cached_input": 0.25},
+    "moonshotai/Kimi-K3.1-Pro": {"input": 2.0, "output": 10.0, "cached_input": 0.2},
+    "moonshotai/Kimi-K3": {"input": 3.0, "output": 15.0, "cached_input": 0.3}
   }
 }

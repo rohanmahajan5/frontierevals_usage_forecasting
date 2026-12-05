@@ -4,6 +4,7 @@ import itertools
 import json
 import os
 import sys
+import uuid
 from dataclasses import dataclass, field
 
 
@@ -45,20 +46,64 @@ def estimate_tokens(messages, content, tool_calls):
     return Usage(prompt_chars // 4, max(completion_chars // 4, 1), 0, estimated=True)
 
 
-class OpenAIModelClient:
-    """Any OpenAI-compatible chat-completions endpoint (e.g. Modal-hosted models).
+PROVIDERS = ("auto", "modal", "openai")
+MODAL_URL_ENV = ("MODAL_MODEL_API_URL", "MODAL_BASE_URL")
 
-    Env: QD_BASE_URL (or OPENAI_BASE_URL), QD_API_KEY (or OPENAI_API_KEY),
-    optional QD_MAX_TOKENS, QD_TEMPERATURE, QD_MAX_RETRIES.
+
+def _modal_url():
+    return next((os.environ[k] for k in MODAL_URL_ENV if os.environ.get(k)), None)
+
+
+def resolve_provider(provider="auto"):
+    if provider not in PROVIDERS:
+        raise ValueError(f"unknown provider {provider!r}; choose from {PROVIDERS}")
+    if provider == "auto":
+        return "modal" if _modal_url() else "openai"
+    return provider
+
+
+def resolve_endpoint(provider="auto"):
+    """(provider, base_url, api_key) for a real model endpoint, from env.
+
+    modal: base_url = Model API service URL ($MODAL_MODEL_API_URL) + /v1; key = $MODAL_MODEL_KEY
+           (the proxy token "wk-...ws-...") or $MODAL_PROXY_TOKEN_ID.$MODAL_PROXY_TOKEN_SECRET.
+    openai: $QD_BASE_URL / $QD_API_KEY, falling back to $OPENAI_BASE_URL / $OPENAI_API_KEY.
+    """
+    provider = resolve_provider(provider)
+    if provider == "modal":
+        url = _modal_url()
+        if not url:
+            raise ValueError("provider modal needs MODAL_MODEL_API_URL (the Model API service URL)")
+        url = url.rstrip("/")
+        if not url.endswith("/v1"):
+            url += "/v1"
+        key = os.environ.get("MODAL_MODEL_KEY")
+        if not key and os.environ.get("MODAL_PROXY_TOKEN_ID") and os.environ.get("MODAL_PROXY_TOKEN_SECRET"):
+            key = f"{os.environ['MODAL_PROXY_TOKEN_ID']}.{os.environ['MODAL_PROXY_TOKEN_SECRET']}"
+        if not key:
+            raise ValueError("provider modal needs MODAL_MODEL_KEY "
+                             "(or MODAL_PROXY_TOKEN_ID + MODAL_PROXY_TOKEN_SECRET)")
+        return provider, url, key
+    base_url = os.environ.get("QD_BASE_URL") or os.environ.get("OPENAI_BASE_URL")
+    api_key = os.environ.get("QD_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    return provider, base_url, api_key
+
+
+class OpenAIModelClient:
+    """OpenAI-compatible chat-completions client (Modal Model API or any other endpoint).
+
+    Endpoint from `resolve_endpoint(provider)`; optional QD_MAX_TOKENS, QD_TEMPERATURE, QD_MAX_RETRIES.
+    On Modal, each agent's requests carry a Modal-Routing-Affinity-Key so its prompt prefix stays cached.
     """
 
-    def __init__(self, model):
+    def __init__(self, model, provider="auto"):
         from openai import AsyncOpenAI
 
-        base_url = os.environ.get("QD_BASE_URL") or os.environ.get("OPENAI_BASE_URL")
-        api_key = os.environ.get("QD_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        self.provider, base_url, api_key = resolve_endpoint(provider)
+        self.base_url = base_url
         self.model = model
         self.client = AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, timeout=600)
+        self.session = uuid.uuid4().hex[:12]
         self.max_retries = int(os.environ.get("QD_MAX_RETRIES", "4"))
         self.extra = {}
         if os.environ.get("QD_MAX_TOKENS"):
@@ -66,12 +111,18 @@ class OpenAIModelClient:
         if os.environ.get("QD_TEMPERATURE"):
             self.extra["temperature"] = float(os.environ["QD_TEMPERATURE"])
 
+    def _headers(self, agent):
+        if self.provider == "modal":
+            return {"Modal-Routing-Affinity-Key": f"qd-{self.session}-{agent}"}
+        return None
+
     async def complete(self, agent, messages, tools):
         delay = 2.0
         for attempt in range(self.max_retries + 1):
             try:
                 resp = await self.client.chat.completions.create(
-                    model=self.model, messages=messages, tools=tools, **self.extra)
+                    model=self.model, messages=messages, tools=tools,
+                    extra_headers=self._headers(agent), **self.extra)
                 break
             except Exception as exc:  # network / rate-limit / 5xx
                 if attempt == self.max_retries:
@@ -158,7 +209,7 @@ def noop_policy(agent, messages):
 SCRIPTED_POLICIES = {"noop": noop_policy}
 
 
-def make_client(model, cfg=None):
+def make_client(model, cfg=None, provider="auto"):
     if model == "scripted:oracle":
         from .oracle import OraclePolicy
 
@@ -166,4 +217,6 @@ def make_client(model, cfg=None):
         return ScriptedModelClient(OraclePolicy(cfg, model, usage), usage=usage)
     if model.startswith("scripted:"):
         return ScriptedModelClient(SCRIPTED_POLICIES[model.split(":", 1)[1]])
-    return OpenAIModelClient(model)
+    if cfg is not None and model not in cfg["prices_usd_per_mtok"]:
+        print(f"[qd] warning: no price entry for model {model!r}; using _default prices", file=sys.stderr)
+    return OpenAIModelClient(model, provider)

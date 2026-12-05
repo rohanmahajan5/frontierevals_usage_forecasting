@@ -15,7 +15,7 @@ from .tools import MEASURED_TOOLS, READ_TOOLS, RepoTools, ToolError
 INSPECT_TOOLS = list(READ_TOOLS)
 QUOTE_TOOLS = ["submit_quote"]
 EXECUTE_TOOLS = ["spawn_subagent", "wait", *READ_TOOLS, "run_visible_tests", "finish"]
-SUBAGENT_TOOLS = [*READ_TOOLS, "write_file", "bash", "done"]
+SUBAGENT_TOOLS = [*READ_TOOLS, "write_file", "edit", "bash", "done"]
 
 
 def _fmt(x):
@@ -153,7 +153,7 @@ class Episode:
                     out, real_s = await self.tools.run_visible_tests()
             else:
                 out = getattr(self.tools, tc.name)(**args)
-                if tc.name == "write_file" and sub is not None:
+                if tc.name in ("write_file", "edit") and sub is not None:
                     sub.files_written.append(str(args.get("path")))
         except ToolError as exc:
             out = f"Error: {exc}"

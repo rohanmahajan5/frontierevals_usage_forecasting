@@ -30,7 +30,7 @@ Input tokens on a call are the whole conversation so far for that agent (system 
 Time is not real wall-clock time. It is a deterministic simulated clock:
 
 - each model call takes `input_tokens / {{PREFILL_TPS}} + output_tokens / {{DECODE_TPS}} + {{CALL_OVERHEAD_S}}` seconds;
-- `read_file`, `list_dir`, `grep`, `write_file` take {{CHEAP_TOOL_S}} s each;
+- `read_file`, `list_dir`, `grep`, `write_file`, `edit` take {{CHEAP_TOOL_S}} s each;
 - `bash` and `run_visible_tests` take their measured real run time, capped at {{TOOL_TIME_CAP_S}} s;
 - `spawn_subagent`, `wait`, `submit_quote`, `finish`, `done` take 0 s.
 
@@ -41,7 +41,7 @@ So: **cost is the sum over all agents; time follows the critical path** of your 
 ## Subagents
 
 - One subagent implements one unit. It starts with a fresh conversation and sees only the brief you write for it, plus the repository.
-- Subagent tools: `read_file`, `write_file`, `list_dir`, `grep`, `bash` (cwd = repository root), `done(summary)`. It is the same model as you.
+- Subagent tools: `read_file`, `write_file`, `edit` (exact string replace), `list_dir`, `grep`, `bash` (cwd = repository root), `done(summary)`. It is the same model as you.
 - Subagents run in parallel. They cannot spawn further subagents.
 - A unit that uses another unit's code should be spawned only after that unit has finished (`wait` for it first); otherwise it may see incomplete code.
 - Each unit should own its own file(s), so parallel subagents never edit the same file.

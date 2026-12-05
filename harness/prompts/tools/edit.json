@@ -1,0 +1,26 @@
+{
+  "name": "edit",
+  "description": "Edit a file by exact string replacement: replaces old_string with new_string. old_string must match the file's current text exactly (including whitespace and indentation) and occur exactly once; otherwise nothing is changed and an error is returned, so include enough surrounding lines to make it unique. Use write_file to create a file or rewrite it entirely.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "File path relative to the repository root."
+      },
+      "old_string": {
+        "type": "string",
+        "description": "Exact text to replace; must occur exactly once in the file."
+      },
+      "new_string": {
+        "type": "string",
+        "description": "Replacement text."
+      }
+    },
+    "required": [
+      "path",
+      "old_string",
+      "new_string"
+    ]
+  }
+}
