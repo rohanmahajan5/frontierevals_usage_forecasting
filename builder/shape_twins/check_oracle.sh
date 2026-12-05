@@ -6,7 +6,7 @@ for variant in wide chain diamond; do
   task="$ROOT/datasets/shape_twins/$variant"
   for mode in oracle empty; do
     work="$(mktemp -d)"
-    cp -r "$task/workdir/." "$work/repo"
+    cp -r "$task/environment/workdir/." "$work/repo"
     if [ "$mode" = oracle ]; then REPO_DIR="$work/repo" bash "$task/solution/solve.sh"; fi
     (cd "$work/repo" && python3 -m pytest -q tests_visible >/dev/null 2>&1) && smoke=pass || smoke=fail
     REPO_DIR="$work/repo" QD_ARTIFACTS_DIR="$work/artifacts" VERIFIER_DIR="$work/verifier" \

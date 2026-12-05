@@ -90,9 +90,14 @@ def truth_dag(variant: str) -> dict:
     return {"units": units, "integration_tests": CONFIG["integration_tests"], "derivation": CONFIG["truth_derivation"]}
 
 
+# Hosted Valkyrie stores only environment/, tests/ and solution/, so the starting repo is baked into the image.
+DOCKERFILE = "FROM python:3.12-slim\nRUN python3 -m pip install -q pytest\nWORKDIR /app\nCOPY workdir/ /app/\n"
+
+
 def build_workdir(task: Path, variant: str) -> None:
     package = CONFIG["package"]
-    workdir = task / "workdir"
+    workdir = task / "environment" / "workdir"
+    write(task / "environment" / "Dockerfile", DOCKERFILE)
     write(workdir / package / "__init__.py", '"""' + CONFIG["package_docstring"] + '"""\n')
     for unit, docstring in CONFIG["units"].items():
         write(workdir / package / f"{unit}.py", docstring)

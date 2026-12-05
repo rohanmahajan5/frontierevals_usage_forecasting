@@ -21,7 +21,8 @@ Python: stdlib only in harness/scorer where possible (plus `openai` client in ha
 datasets/<dataset>/<task_id>/
   task.toml
   instruction.md               # the job, given to the orchestrator
-  workdir/                     # the repo the agent works in (copied to the sandbox working dir)
+  environment/Dockerfile       # python:3.12-slim + pytest; COPY workdir/ to /app
+  environment/workdir/         # the repo the agent works in
     tests_visible/             # minimal smoke tests, runnable by run_visible_tests()
   tests/                       # NEVER visible to the agent
     test.sh
@@ -31,7 +32,7 @@ datasets/<dataset>/<task_id>/
     hidden_tests/*.py
   solution/
     solve.sh                   # copies the oracle files into the repo
-    files/...                  # oracle implementation, same relative paths as in workdir/
+    files/...                  # oracle implementation, same relative paths as in environment/workdir/
 ```
 
 ### truth_dag.json

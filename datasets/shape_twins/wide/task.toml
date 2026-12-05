@@ -15,7 +15,6 @@ config = "tests/qd_config.json"
 [environment]
 # Agent sees the image, workdir/ (copied to /app by Valkyrie before the agent starts) and
 # /app/instruction.md. tests/ is uploaded to /tests only at grading time; solution/ never.
-docker_image = "python:3.12-slim"
 workdir = "/app"
 cpus = 2
 memory_mb = 4096
