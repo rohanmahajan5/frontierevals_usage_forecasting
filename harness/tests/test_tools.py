@@ -124,3 +124,15 @@ def test_progress_never_breaks_the_episode(monkeypatch):
         progress.tool(state, agent, "quote", "submit_quote", {"tasks": bad}, rec, "Quote rejected")
     monkeypatch.setenv("QD_PROGRESS", "0")
     progress.tool(state, agent, "quote", "submit_quote", {"tasks": 1}, None, "x")
+
+
+def test_progress_strips_terminal_controls(tmp_path, capsys):
+    from types import SimpleNamespace
+    from qd_harness import progress
+    state = SimpleNamespace(ledger=SimpleNamespace(token_totals=lambda: (0, 0)), artifacts=tmp_path)
+    agent = SimpleNamespace(name="sub:a", clock=SimpleNamespace(t=0.0))
+    progress.tool(state, agent, "execute", "read_file", {"path": "x"}, {"sim_start_s": 0.0, "sim_end_s": 0.5},
+                  "\x1b[2J\x1b]0;owned\x07hello")
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "\x07" not in err and "hello" in err
+    assert "\x1b" not in (tmp_path / "progress.log").read_text()

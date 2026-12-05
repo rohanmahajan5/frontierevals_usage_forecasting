@@ -29,6 +29,7 @@ def _best_effort(fn):
 def _emit(state, agent_name, t, text):
     inp, out = state.ledger.token_totals()
     line = f"[qd t={t:7.1f}s total_in={inp} total_out={out}] {agent_name}: {text}"
+    line = "".join(c if c.isprintable() else "?" for c in line)
     try:
         print(line, file=sys.stderr, flush=True)
     except (OSError, ValueError):
