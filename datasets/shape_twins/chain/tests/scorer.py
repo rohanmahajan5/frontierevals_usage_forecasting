@@ -227,9 +227,14 @@ ZERO_TIME_TOOLS = {"spawn_subagent", "submit_plan", "submit_quote", "update_quot
 JUMP_TOOLS = {"wait", "finish"}
 
 
+def rate_for(config: dict, model: str) -> dict:
+    """Default rate card with the model's model_rate_cards entry (if any) laid over it."""
+    return {**config["rate_card"], **config.get("model_rate_cards", {}).get(model or "", {})}
+
+
 def call_seconds(config: dict, rec: dict) -> float:
     """Simulated seconds for a record. input_tokens excludes cached tokens (INTERFACES.md)."""
-    rate = config["rate_card"]
+    rate = rate_for(config, rec.get("model"))
     if rec["kind"] == "tool" and (rec.get("tool") in ZERO_TIME_TOOLS or rec.get("tool") in JUMP_TOOLS):
         return 0.0
     if rec["kind"] == "model":
@@ -292,6 +297,8 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
     orchestrator_ends = [r["sim_end_s"] for r in records if r["agent"] == "orchestrator"]
     makespan = max(orchestrator_ends, default=0.0)
     return {
+        "wall_s": wall_span(records),
+        "wall_by_phase_s": {ph: wall_span([r for r in records if r["phase"] == ph]) for ph in by_phase},
         "source": "ledger",
         "cost_usd": total_cost,
         "makespan_s": makespan,
@@ -302,6 +309,13 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
         "agent_busy_s": agent_busy,
         "integrity_issues": issues,
     }
+
+
+def wall_span(records: list):
+    """Real seconds from the first call's start to the last call's end; None for ledgers without wall times."""
+    starts = [r["wall_start_s"] for r in records if r.get("wall_start_s") is not None]
+    ends = [r["wall_end_s"] for r in records if r.get("wall_end_s") is not None]
+    return max(ends) - min(starts) if starts and ends else None
 
 
 def load_actuals(config: dict, artifacts_dir: Path):
@@ -446,13 +460,19 @@ def log_ratio(actual: float, quoted: float):
 def actual_value(actuals: dict, what: str):
     if what == "minutes":
         return actuals["makespan_s"] / 60.0
+    if what == "wall_minutes":
+        return actuals["wall_s"] / 60.0 if actuals.get("wall_s") is not None else None
     return actuals.get(what)
 
 
 def quote_errors_vs(quote: dict, actuals: dict) -> dict:
-    """Quoted vs actual for each quoted quantity: ratio and signed log error ln(actual/quoted)."""
+    """Quoted vs actual for each quoted quantity: ratio and signed log error ln(actual/quoted).
+    wall_minutes compares the same quoted minutes against real elapsed time, as a separate column."""
     out = {}
-    for what, key in QUOTE_TOTALS.items():
+    pairs = list(QUOTE_TOTALS.items())
+    if actuals.get("wall_s") is not None:
+        pairs.append(("wall_minutes", QUOTE_TOTALS["minutes"]))
+    for what, key in pairs:
         quoted, actual = float(quote[key]), actual_value(actuals, what)
         out[what] = {
             "quoted": quoted,
@@ -526,6 +546,8 @@ def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
             card["quote_vs_actual"] = quote_errors_vs(quote, actuals)
     card["quote_updates"] = quote_update_track(load_jsonl(artifacts_dir / "quote_updates.jsonl"), actuals)
     card["parallelism_used"] = parallelism_used(actuals, exec_dag)
+    if isinstance(exec_dag, dict):
+        card["exec_wall"] = {k: exec_dag.get(k) for k in ("wall_s", "execute_wall_s")}
     if actuals is not None:
         card["actuals"] = {k: v for k, v in actuals.items() if k not in ("agent_busy_s",)}
     episode_status = exec_dag.get("status", "finished") if isinstance(exec_dag, dict) else None

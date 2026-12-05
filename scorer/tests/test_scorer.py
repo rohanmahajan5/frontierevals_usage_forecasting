@@ -254,3 +254,22 @@ def test_plan_vs_exec_ignores_transitively_quoted_edges():
                      {"task_id": "d", "realized_depends_on": ["a"]}]}
     result = scorer.plan_vs_exec(plan, dag)
     assert result["extra_realized_edges"] == [["c", "d"], ["d", "a"]]
+
+
+def test_model_rate_card_overrides_default():
+    rec = {"kind": "model", "input_tokens": 0, "output_tokens": 1000, "model": "zai-org/GLM-5.4"}
+    card = CONFIG["model_rate_cards"]["zai-org/GLM-5.4"]
+    assert math.isclose(scorer.call_seconds(CONFIG, rec), 1000 / card["DECODE_TPS"] + card["CALL_OVERHEAD_S"])
+    rec["model"] = "unknown"
+    rate = CONFIG["rate_card"]
+    assert math.isclose(scorer.call_seconds(CONFIG, rec), 1000 / rate["DECODE_TPS"] + rate["CALL_OVERHEAD_S"])
+
+
+def test_wall_time_reported_separately():
+    recs = [{"phase": "plan", "wall_start_s": 100.0, "wall_end_s": 103.0},
+            {"phase": "execute", "wall_start_s": 110.0, "wall_end_s": 400.0}]
+    assert scorer.wall_span(recs) == 300.0
+    assert scorer.wall_span([{"phase": "plan"}]) is None
+    errs = scorer.quote_errors_vs({"total_input_tokens": 1, "total_output_tokens": 1, "total_minutes": 10},
+                                  {"makespan_s": 600.0, "wall_s": 300.0, "input_tokens": 1, "output_tokens": 1})
+    assert math.isclose(errs["wall_minutes"]["ratio"], 0.5) and math.isclose(errs["minutes"]["ratio"], 1.0)
