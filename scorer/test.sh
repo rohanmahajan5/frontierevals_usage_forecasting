@@ -19,6 +19,7 @@ fi
 cd "$REPO_DIR"
 for test_file in "$TESTS_DIR"/hidden_tests/test_*.py; do
   name="$(basename "$test_file" .py)"
+  rm -f "$JUNIT_DIR/$name.xml" "$JUNIT_DIR/$name.log"
   PYTHONPATH="$REPO_DIR" PYTHONDONTWRITEBYTECODE=1 timeout 120 \
     python3 -m pytest --noconftest -p no:cacheprovider \
       -c "$TESTS_DIR/pytest.ini" --rootdir "$TESTS_DIR" \
