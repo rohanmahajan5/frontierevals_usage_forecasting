@@ -304,3 +304,22 @@ def test_triggers_off_by_default(episode_run):
     assert (artifacts / "quote_updates.jsonl").read_text() == ""
     orch = json.loads((artifacts / "transcript" / "orchestrator.json").read_text())
     assert not any(m["role"] == "user" and m["content"].startswith("Update point") for m in orch)
+
+
+def test_malformed_plan_batched_with_read_counts_as_attempt(tmp_path):
+    def policy(agent, messages):
+        text = last_user(messages)
+        if "# Plan" in text or "plan was rejected" in text:
+            return {"tool_calls": [("list_dir", {"path": "."}), ("submit_plan", ["not an object"])]}
+        if text.startswith("# Quote") or "rejected" in text:
+            return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
+        return {"tool_calls": [("finish", {"report": "x"})]}
+
+    repo = tmp_path / "repo"
+    shutil.copytree(TOY / "workdir", repo)
+    ep = Episode(load_config(FIXTURES / "test_config.json"), ScriptedModelClient(policy, USAGE), "m", repo,
+                 tmp_path / "art", "job")
+    assert asyncio.run(ep.run()) == "finished"
+    assert json.loads((tmp_path / "art" / "plan.json").read_text()) is None
+    orch = json.loads((tmp_path / "art" / "transcript" / "orchestrator.json").read_text())
+    assert sum(m["role"] == "user" and m["content"].startswith("Your plan was rejected") for m in orch) == 1

@@ -13,7 +13,7 @@ async def _turn(state, tools, cap, used):
     orch = state.orchestrator
     state.plan_seen_this_turn, state.plan_error = False, None
     resp = await model_turn(state, orch, PHASE, tools)
-    ran_read = False
+    ran_read, submitted = False, any(tc.name == SUBMIT for tc in resp.tool_calls)
     for tc in resp.tool_calls:
         if tc.name != SUBMIT and used >= cap:
             reply(orch, tc, prompts.render("orchestrator_plan_cap", INSPECT_MAX_TOOL_CALLS=cap))
@@ -21,7 +21,7 @@ async def _turn(state, tools, cap, used):
         if tc.name != SUBMIT:
             used, ran_read = used + 1, True
         await call_tool(state, orch, PHASE, tc, tools)
-    return used, not state.plan and (state.plan_seen_this_turn or not ran_read)
+    return used, not state.plan and (submitted or not ran_read)
 
 
 async def run(state):
