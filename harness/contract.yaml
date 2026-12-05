@@ -1,6 +1,7 @@
 # Valkyrie agent contract for the Quote-and-Deliver harness (see docs/platform_notes.md).
-# Upload from this directory: `valk agent upload harness` (name must stay "quote-and-deliver":
-# run_cmd uses the bundle path /bundle/<name>/).
+# Upload with `builder/package_agent.sh` then `valk agent push builder/dist/quote-and-deliver`: the bundle
+# must carry config/qd_config.json, which lives outside harness/. Name must stay "quote-and-deliver"
+# (run_cmd uses the bundle path /bundle/<name>/).
 name: quote-and-deliver
 
 install_cmd: >-
