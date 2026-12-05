@@ -1,6 +1,7 @@
 import asyncio
 import os
 import time
+from pathlib import Path
 
 import pytest
 
@@ -111,3 +112,15 @@ def test_partial_config_override_keeps_defaults_and_secret_names(tmp_path):
     cfg = load_config(path)
     assert cfg["harness"]["model_request"]["timeout_s"] == 5 and cfg["harness"]["model_request"]["retries"] == 4
     assert {"MY_KEY", "QD_API_KEY", "MODAL_MODEL_KEY"} <= set(secret_env_names(cfg))
+
+
+def test_progress_never_breaks_the_episode(monkeypatch):
+    from types import SimpleNamespace
+    from qd_harness import progress
+    state = SimpleNamespace(ledger=SimpleNamespace(token_totals=lambda: (0, 0)), artifacts=Path("/nonexistent/dir"))
+    agent = SimpleNamespace(name="orchestrator", clock=SimpleNamespace(t=0.0))
+    rec = {"sim_start_s": 0.0, "sim_end_s": 0.0}
+    for bad in (1, True, None):
+        progress.tool(state, agent, "quote", "submit_quote", {"tasks": bad}, rec, "Quote rejected")
+    monkeypatch.setenv("QD_PROGRESS", "0")
+    progress.tool(state, agent, "quote", "submit_quote", {"tasks": 1}, None, "x")
