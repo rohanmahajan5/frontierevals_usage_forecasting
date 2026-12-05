@@ -1,5 +1,5 @@
 # Execute
 
-{{quote_status}}
+{{plan_and_quote}}
 
-Deliver the job. Your tools: {{execute_tools}}. Use the unit ids from your quote. Call `finish(report)` when the job is done.
+Deliver the job. Your tools: {{execute_tools}}. Call `finish(report)` when the job is done.

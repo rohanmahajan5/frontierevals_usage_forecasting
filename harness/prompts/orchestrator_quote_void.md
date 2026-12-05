@@ -1,1 +1,0 @@
-No quote was accepted.

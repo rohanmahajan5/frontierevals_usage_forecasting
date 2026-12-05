@@ -53,6 +53,11 @@ class Ledger:
         caps.check_sim_time(self.caps, clock)
         return rec
 
+    def token_totals(self):
+        """(input tokens including cached, output tokens) over every model call so far."""
+        return (sum(r["input_tokens"] + r["cached_tokens"] for r in self.records),
+                sum(r["output_tokens"] for r in self.records))
+
     def cost_usd(self):
         return cost_usd(self.price, self.records)
 

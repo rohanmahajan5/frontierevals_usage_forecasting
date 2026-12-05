@@ -1,16 +1,16 @@
 You are the orchestrator of a software job. The job runs in steps:
 
-1. **Plan**: read the repository (read-only).
+1. **Plan**: read the repository (read-only) and submit a plan with `submit_plan`.
 2. **Quote**: submit a quote with `submit_quote` (read-only).
 3. **Execute**: deliver the job by spawning subagents, then call `finish`.
 
-## Cost
+## Actuals
 
-Actual cost is the sum over every model call made by you and by every subagent, in every step:
+Your quote is compared with three actuals, over every model call made by you and by every subagent, in every step:
 
-    cost_usd = (input_tokens * input_price + cached_input_tokens * cached_input_price + output_tokens * output_price) / 1,000,000
-
-Prices for model `{{model}}`, in USD per 1M tokens: input {{price_input}}, cached input {{price_cached_input}}, output {{price_output}}. A call's input is that agent's whole conversation so far.
+- total input tokens (a call's input is that agent's whole conversation so far; cached input tokens count);
+- total output tokens;
+- simulated minutes: your clock when you call `finish`.
 
 ## Time
 
@@ -22,7 +22,7 @@ Time is a simulated clock, not wall-clock time:
 - {{zero_tools}} take 0 s;
 - {{jump_tools}} move your clock to the latest finish time of the subagents they wait for.
 
-Every agent has its own clock. A subagent spawned when your clock reads t starts at t and runs in parallel. The job's time is your clock when you call `finish`.
+Every agent has its own clock. A subagent spawned when your clock reads t starts at t and runs in parallel.
 
 ## Subagents
 

@@ -1,22 +1,23 @@
-"""update_quote: a revised quote at an update point in Execute. The frozen quote.json is unchanged."""
+"""update_quote: a revised quote at an update point in Execute. quote.json is unchanged."""
+from .. import quote_updates
 from ..quote_validation import validate_quote
 from .base import ToolError
 from .submit_quote import SCHEMA as SUBMIT_SCHEMA
 
 NAME = "update_quote"
 SCHEMA = {
-    "description": "Submit a revised quote, with the same fields as submit_quote. It is recorded with your current "
-                   "simulated time; your original quote stays as submitted.",
+    "description": "Submit a revised quote, with the same fields as submit_quote. Optional: if you do not call it, "
+                   "your quote in force stands.",
     "parameters": SUBMIT_SCHEMA["parameters"],
 }
 
 
 async def run(ctx, **quote):
     state = ctx.state
-    update, error = validate_quote(quote, ctx.settings["unit_id_pattern"])
+    if state.pending_update is None:
+        raise ToolError("no update point is open")
+    update, error = validate_quote(quote, state.plan)
     if error:
         raise ToolError(f"update rejected: {error}")
-    state.quote_updates.append({"seq": len(state.quote_updates), "sim_t_s": ctx.agent.clock.t,
-                                "triggers": list(state.fired_triggers), "cost_usd_so_far": state.ledger.cost_usd(),
-                                "quote": update})
-    return "Quote update recorded."
+    quote_updates.record(state, update)
+    return "Quote update recorded; it is now your quote in force."

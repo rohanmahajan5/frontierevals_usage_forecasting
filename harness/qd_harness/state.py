@@ -1,4 +1,4 @@
-"""Everything one episode knows: agents, subagents, the quote, the ledger."""
+"""Everything one episode knows: agents, subagents, the plan, the quote, the ledger."""
 import asyncio
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,11 +44,15 @@ class EpisodeState:
     subagents: list = field(default_factory=list)
     returned_units: list = field(default_factory=list)
     subagent_returns: int = 0
+    plan: dict = None
+    plan_error: str = None
+    plan_seen_this_turn: bool = False
     quote: dict = None
+    quote_in_force: dict = None
+    pending_update: dict = None
     quote_error: str = None
     quote_seen_this_turn: bool = False
     quote_updates: list = field(default_factory=list)
-    fired_triggers: list = field(default_factory=list)
     report: str = None
     finished: bool = False
     status: str = "running"

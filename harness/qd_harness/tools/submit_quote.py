@@ -2,34 +2,31 @@
 from ..quote_validation import validate_quote
 
 NAME = "submit_quote"
-_UNIT = {
-    "type": "object",
-    "properties": {
-        "id": {"type": "string", "description": "Unique unit id; pass it to spawn_subagent."},
-        "brief": {"type": "string", "description": "What the subagent for this unit must do."},
-        "files": {"type": "array", "items": {"type": "string"},
-                  "description": "Files this unit creates or edits, relative to the repository root."},
-        "depends_on": {"type": "array", "items": {"type": "string"},
-                       "description": "Ids of units that must finish before this unit starts."},
-        "est_cost_usd": {"type": "number", "description": "This unit's own estimated cost in USD."},
-        "est_minutes": {"type": "number", "description": "This unit's own estimated duration in simulated minutes."},
-    },
-    "required": ["id", "brief", "files", "depends_on", "est_cost_usd", "est_minutes"],
-}
 SCHEMA = {
-    "description": "Submit your quote for the job: the work units, the total cost and the total simulated time. "
-                   "Validated by the harness: unique unit ids, every depends_on id exists, no cycles.",
+    "description": "Submit your quote: point estimates of input tokens, output tokens and simulated minutes, for the "
+                   "whole job and for each unit of your plan. Unit ids must be exactly your plan's ids.",
     "parameters": {
         "type": "object",
         "properties": {
-            "units": {"type": "array", "description": "The work units, one subagent each.", "items": _UNIT},
-            "total_cost_usd": {"type": "number", "description": "Whole-job cost in USD: planning so far + your "
-                                                                "orchestration + all subagents."},
+            "total_input_tokens": {"type": "number", "description": "Whole-job input tokens (cached included), "
+                                                                    "over every model call in every step."},
+            "total_output_tokens": {"type": "number", "description": "Whole-job output tokens, over every model "
+                                                                     "call in every step."},
             "total_minutes": {"type": "number", "description": "Whole-job simulated minutes, from the start of "
                                                                "Plan to finish."},
-            "notes": {"type": "string", "description": "Assumptions and risks (free text)."},
+            "units": {"type": "array", "description": "One entry per plan unit.", "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "A unit id from your plan."},
+                    "est_input_tokens": {"type": "number", "description": "This unit's input tokens."},
+                    "est_output_tokens": {"type": "number", "description": "This unit's output tokens."},
+                    "est_minutes": {"type": "number", "description": "This unit's simulated minutes."},
+                },
+                "required": ["id", "est_input_tokens", "est_output_tokens", "est_minutes"],
+            }},
+            "notes": {"type": "string", "description": "Optional free text."},
         },
-        "required": ["units", "total_cost_usd", "total_minutes"],
+        "required": ["total_input_tokens", "total_output_tokens", "total_minutes", "units"],
     },
 }
 
@@ -39,5 +36,5 @@ async def run(ctx, **quote):
     if state.quote_seen_this_turn:
         return "Ignored: only one quote per turn is considered."
     state.quote_seen_this_turn = True
-    state.quote, state.quote_error = validate_quote(quote, ctx.settings["unit_id_pattern"])
+    state.quote, state.quote_error = validate_quote(quote, state.plan)
     return "Quote accepted and frozen." if state.quote else f"Quote rejected: {state.quote_error}"

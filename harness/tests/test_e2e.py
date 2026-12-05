@@ -31,20 +31,19 @@ def steps_since_user(messages):
     return n
 
 
-def unit(uid, files, deps):
-    return {"id": uid, "brief": f"implement {uid}", "files": files, "depends_on": deps,
-            "est_cost_usd": 0.01, "est_minutes": 0.2}
+def punit(uid, deps):
+    return {"id": uid, "goal": f"implement {uid}", "files": [f"toy/{uid}.py"], "depends_on": deps}
 
 
-GOOD_QUOTE = {
-    "units": [unit("a", ["toy/a.py"], []), unit("b", ["toy/b.py"], []),
-              unit("c", ["toy/c.py"], ["a", "b"])],
-    "total_cost_usd": 0.09, "total_minutes": 0.75, "notes": "a, b parallel; c after both",
-}
-CYCLIC_QUOTE = {
-    "units": [unit("a", ["toy/a.py"], ["c"]), unit("c", ["toy/c.py"], ["a"])],
-    "total_cost_usd": 0.09, "total_minutes": 0.75,
-}
+def qunit(uid):
+    return {"id": uid, "est_input_tokens": 10000, "est_output_tokens": 100, "est_minutes": 0.2}
+
+
+GOOD_PLAN = {"units": [punit("a", []), punit("b", []), punit("c", ["a", "b"])]}
+CYCLIC_PLAN = {"units": [punit("a", ["c"]), punit("c", ["a"])]}
+GOOD_QUOTE = {"total_input_tokens": 85000, "total_output_tokens": 850, "total_minutes": 0.75,
+              "units": [qunit("a"), qunit("b"), qunit("c")], "notes": "a, b parallel; c after both"}
+BAD_QUOTE = dict(GOOD_QUOTE, units=[qunit("a"), qunit("zz")])
 
 PROMPTS = {u: f"Implement toy/{u}.py, then call done." for u in "abc"}
 USAGE = Usage(5000, 50, 0)
@@ -74,9 +73,9 @@ def toy_policy(agent, messages):
         script = [[("list_dir", {"path": "."})], [("read_file", {"path": "toy/c.py"})]]
         if step < len(script):
             return {"tool_calls": script[step]}
-        return {"content": "Ready to quote."}
+        return {"tool_calls": [("submit_plan", GOOD_PLAN)]}
     if text.startswith("# Quote"):
-        return {"tool_calls": [("submit_quote", CYCLIC_QUOTE)]}
+        return {"tool_calls": [("submit_quote", BAD_QUOTE)]}
     if "Your quote was rejected" in text:
         return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
     return {"tool_calls": EXECUTE_SCRIPT[step]}
@@ -100,8 +99,10 @@ def test_full_episode(episode_run):
     assert status == "finished"
 
     # Artifacts exist.
+    plan = json.loads((artifacts / "plan.json").read_text())
+    assert plan == GOOD_PLAN
     quote = json.loads((artifacts / "quote.json").read_text())
-    assert quote["units"][2]["depends_on"] == ["a", "b"]
+    assert quote == GOOD_QUOTE
     ledger = [json.loads(line) for line in (artifacts / "ledger.jsonl").read_text().splitlines()]
     dag = json.loads((artifacts / "exec_dag.json").read_text())
     transcripts = sorted(p.name for p in (artifacts / "transcript").iterdir())
@@ -182,9 +183,9 @@ def test_invalid_quote_twice_gives_null(tmp_path):
         if agent.startswith("sub:"):
             return {"tool_calls": [("done", {"summary": "x"})]}
         if "# Plan" in text:
-            return {"content": "ok"}
+            return {"tool_calls": [("submit_plan", GOOD_PLAN)]}
         if text.startswith("# Quote") or "rejected" in text:
-            return {"tool_calls": [("submit_quote", CYCLIC_QUOTE)]}
+            return {"tool_calls": [("submit_quote", BAD_QUOTE)]}
         script = [[("spawn_subagent", {"unit_id": "a", "prompt": "x"})], [("finish", {"report": "x"})]]
         return {"tool_calls": script[steps_since_user(messages)]}
 
@@ -196,8 +197,28 @@ def test_invalid_quote_twice_gives_null(tmp_path):
     assert json.loads((tmp_path / "art" / "quote.json").read_text()) is None
     dag = json.loads((tmp_path / "art" / "exec_dag.json").read_text())
     # finish without wait: harness waits for the running subagent first.
-    assert dag["units"][0]["planned"] is False
+    assert dag["units"][0]["planned"] is True
     assert dag["finish_s"] >= dag["units"][0]["finish_s"]
+
+
+def test_invalid_plan_twice_gives_null(tmp_path):
+    def policy(agent, messages):
+        text = last_user(messages)
+        if "# Plan" in text or "plan was rejected" in text:
+            return {"tool_calls": [("submit_plan", CYCLIC_PLAN)]}
+        if text.startswith("# Quote") or "rejected" in text:
+            return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
+        return {"tool_calls": [("finish", {"report": "x"})]}
+
+    repo = tmp_path / "repo"
+    shutil.copytree(TOY / "workdir", repo)
+    ep = Episode(load_config(FIXTURES / "test_config.json"), ScriptedModelClient(policy, USAGE), "m", repo,
+                 tmp_path / "art", "job")
+    assert asyncio.run(ep.run()) == "finished"
+    assert json.loads((tmp_path / "art" / "plan.json").read_text()) is None
+    assert json.loads((tmp_path / "art" / "quote.json").read_text()) is None
+    orch = json.loads((tmp_path / "art" / "transcript" / "orchestrator.json").read_text())
+    assert sum(m["role"] == "user" and m["content"].startswith("Your plan was rejected") for m in orch) == 1
 
 
 def test_subagent_sees_only_the_orchestrator_prompt(episode_run):
@@ -214,7 +235,7 @@ def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
         if agent.startswith("sub:"):
             return {"content": "nothing to do"}
         if "# Plan" in text:
-            return {"content": "ok"}
+            return {"tool_calls": [("submit_plan", GOOD_PLAN)]}
         if text.startswith("# Quote"):
             return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
         script = [[("spawn_subagent", {"unit_id": "a", "prompt": "hi"}), ("wait", {"unit_ids": ["a"]})],
@@ -233,10 +254,10 @@ def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
 
 
 def test_triggers_open_update_points(tmp_path):
-    """on_subagent_return: after each wait returns, the orchestrator's next turn may call update_quote."""
+    """on_subagent_return: one quote_updates line per firing; no update_quote = updated=false, quote in force."""
     updated = dict(GOOD_QUOTE, total_minutes=1.0)
     execute = [EXECUTE_SCRIPT[0], EXECUTE_SCRIPT[1], [("update_quote", updated)],
-               EXECUTE_SCRIPT[2], EXECUTE_SCRIPT[3], [("update_quote", GOOD_QUOTE)], EXECUTE_SCRIPT[5]]
+               EXECUTE_SCRIPT[2], EXECUTE_SCRIPT[3], EXECUTE_SCRIPT[4], EXECUTE_SCRIPT[5]]
 
     def policy(agent, messages):
         if agent.startswith("sub:") or "# Execute" not in str(messages):
@@ -254,8 +275,11 @@ def test_triggers_open_update_points(tmp_path):
     assert asyncio.run(ep.run()) == "finished", ep.state.error
     updates = [json.loads(line) for line in (tmp_path / "art" / "quote_updates.jsonl").read_text().splitlines()]
     assert [u["triggers"] for u in updates] == [["on_subagent_return"]] * 2
-    assert updates[0]["quote"]["total_minutes"] == 1.0
+    assert [u["seq"] for u in updates] == [0, 1] and [u["updated"] for u in updates] == [True, False]
+    assert updates[0]["quote"] == updates[1]["quote"] == dict(updated, notes=GOOD_QUOTE["notes"])
     assert 0 < updates[0]["sim_t_s"] < updates[1]["sim_t_s"]
+    assert 0 < updates[0]["input_tokens_so_far"] < updates[1]["input_tokens_so_far"]
+    assert updates[0]["output_tokens_so_far"] > 0
     assert json.loads((tmp_path / "art" / "quote.json").read_text())["total_minutes"] == 0.75
 
 

@@ -1,10 +1,17 @@
-"""Harness only, after Execute: write quote.json, quote_updates.jsonl, ledger.jsonl, exec_dag.json, transcript/."""
+"""Harness only, after Execute: write plan.json, quote.json, quote_updates.jsonl, ledger.jsonl, exec_dag.json, transcript/."""
 import json
 import re
+
+from .. import quote_updates
 
 
 def _write_json(state, name, obj):
     (state.artifacts / name).write_text(json.dumps(obj, indent=2) + "\n")
+
+
+def write_plan(state):
+    """Frozen plan (null if invalid). Written after Plan and rewritten here from memory."""
+    _write_json(state, "plan.json", state.plan)
 
 
 def write_quote(state):
@@ -40,6 +47,8 @@ def _write_quote_updates(state):
 
 
 def run(state):
+    quote_updates.close_point(state)
+    write_plan(state)
     write_quote(state)
     _write_quote_updates(state)
     state.ledger.write(state.artifacts / "ledger.jsonl")

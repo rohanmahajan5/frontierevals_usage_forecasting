@@ -4,7 +4,8 @@
     "plan": [
       "list_dir",
       "read_file",
-      "grep"
+      "grep",
+      "submit_plan"
     ],
     "quote": [
       "submit_quote"
@@ -42,8 +43,10 @@
     "done": "zero",
     "wait": "jump",
     "finish": "jump",
-    "update_quote": "zero"
+    "update_quote": "zero",
+    "submit_plan": "zero"
   },
+  "plan_attempts": 2,
   "quote_attempts": 2,
   "execute_nudges": 1,
   "triggers": {

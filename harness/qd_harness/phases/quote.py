@@ -20,4 +20,5 @@ async def run(state):
             break
         error = state.quote_error or "you did not call submit_quote"
         say(orch, prompts.render("orchestrator_quote_retry", error=error))
+    state.quote_in_force = state.quote
     close.write_quote(state)

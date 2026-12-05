@@ -2,7 +2,6 @@
 import re
 
 from .accounting import timing
-from .accounting.pricing import price_for
 from .config import HARNESS_DIR
 
 PROMPTS_DIR = HARNESS_DIR / "prompts"
@@ -41,20 +40,16 @@ def _tool_lists(settings):
 
 
 def prompt_values(cfg, model):
-    """Rate card, prices, caps and tool lists, as shown to the orchestrator."""
-    price = price_for(cfg, model)
+    """Rate card, caps and tool lists, as shown to the orchestrator."""
     values = {k: _fmt(v) for k, v in cfg["rate_card"].items()}
     values.update({k: _fmt(v) for k, v in cfg["caps"].items()})
     values.update(_tool_lists(cfg["harness"]))
-    values.update({
-        "model": model,
-        "price_input": _fmt(price["input"]),
-        "price_cached_input": _fmt(price["cached_input"]),
-        "price_output": _fmt(price["output"]),
-    })
+    values["model"] = model
     return values
 
 
 def progress_values(state):
-    """The orchestrator's clock and spend so far."""
-    return {"elapsed_minutes": f"{state.orchestrator.clock.t / 60:.2f}", "spent_usd": f"{state.ledger.cost_usd():.4f}"}
+    """The orchestrator's clock and tokens so far (input includes cached)."""
+    inp, out = state.ledger.token_totals()
+    return {"elapsed_minutes": f"{state.orchestrator.clock.t / 60:.2f}",
+            "input_tokens_so_far": inp, "output_tokens_so_far": out}

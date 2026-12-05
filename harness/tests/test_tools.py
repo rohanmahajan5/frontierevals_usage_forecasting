@@ -86,7 +86,8 @@ def test_every_tool_has_schema_and_time_class():
     classes = {t: timing.time_class(CFG, t) for t in TOOLS}
     assert classes["edit"] == timing.CHEAP
     # scorer: ZERO_TIME_TOOLS / JUMP_TOOLS / measured; every other tool is CHEAP_TOOL_S
-    assert {t for t, c in classes.items() if c == timing.ZERO} == {"spawn_subagent", "submit_quote", "update_quote", "done"}
+    assert {t for t, c in classes.items() if c == timing.ZERO} == {"spawn_subagent", "submit_plan", "submit_quote",
+                                                                         "update_quote", "done"}
     assert {t for t, c in classes.items() if c == timing.JUMP} == {"wait", "finish"}
     assert {t for t, c in classes.items() if c == timing.MEASURED} == {"bash", "run_visible_tests"}
 
