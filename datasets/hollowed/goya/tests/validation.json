@@ -1,0 +1,77 @@
+{
+  "per_file": {
+    "test_attrs.py": {
+      "oracle": 11,
+      "oracle_passed": 11,
+      "fail_to_pass": 11,
+      "pass_to_pass": 0
+    },
+    "test_controls.py": {
+      "oracle": 14,
+      "oracle_passed": 14,
+      "fail_to_pass": 14,
+      "pass_to_pass": 0
+    },
+    "test_errors.py": {
+      "oracle": 6,
+      "oracle_passed": 6,
+      "fail_to_pass": 6,
+      "pass_to_pass": 0
+    },
+    "test_gui.py": {
+      "oracle": 6,
+      "oracle_passed": 6,
+      "fail_to_pass": 6,
+      "pass_to_pass": 0
+    },
+    "test_interpreter.py": {
+      "oracle": 40,
+      "oracle_passed": 40,
+      "fail_to_pass": 40,
+      "pass_to_pass": 0
+    },
+    "test_lexer.py": {
+      "oracle": 18,
+      "oracle_passed": 18,
+      "fail_to_pass": 18,
+      "pass_to_pass": 0
+    },
+    "test_parser.py": {
+      "oracle": 10,
+      "oracle_passed": 10,
+      "fail_to_pass": 10,
+      "pass_to_pass": 0
+    }
+  },
+  "oracle_passed": 105,
+  "fail_to_pass": 105,
+  "pass_to_pass": 0,
+  "oracle_seconds": 2.3551063599998088,
+  "oracle_offline": true,
+  "visible_smoke_passes": {
+    "start": false,
+    "oracle": true
+  },
+  "source": {
+    "name": "goya-lang",
+    "version": "0.1.0",
+    "repo": "https://github.com/alizamani1616/goya.git",
+    "ref": "v0.1.0",
+    "commit": "d6bef6553d8b050a342b4c88d6011b3a63af2216",
+    "license": "MIT",
+    "first_release": "2026-10-09 (repository created; not on PyPI)",
+    "release_date": "2026-10-10",
+    "pypi": "(not on PyPI)",
+    "package": "goya",
+    "task_name": "hollowed-goya-lang",
+    "package_loc": 2590,
+    "package_files": 13,
+    "tests": 105,
+    "test_files": 7,
+    "test_seconds": 2.4,
+    "fail_to_pass": 105,
+    "pass_to_pass": 0,
+    "excluded_tests": {},
+    "notes": []
+  }
+}

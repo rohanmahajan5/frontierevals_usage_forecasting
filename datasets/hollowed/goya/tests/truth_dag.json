@@ -1,0 +1,238 @@
+{
+  "units": {
+    "__init__": {
+      "files": [
+        "goya/__init__.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "__main__": {
+      "files": [
+        "goya/__main__.py"
+      ],
+      "depends_on": [
+        "cli"
+      ],
+      "depends_on_transitive": [
+        "cli",
+        "errors",
+        "gui",
+        "ide",
+        "interpreter",
+        "lexer",
+        "normalize",
+        "parser",
+        "repl",
+        "stdlib",
+        "studio"
+      ],
+      "tests": []
+    },
+    "cli": {
+      "files": [
+        "goya/cli.py"
+      ],
+      "depends_on": [
+        "errors",
+        "ide",
+        "interpreter",
+        "lexer",
+        "parser",
+        "repl",
+        "studio"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "gui",
+        "ide",
+        "interpreter",
+        "lexer",
+        "normalize",
+        "parser",
+        "repl",
+        "stdlib",
+        "studio"
+      ],
+      "tests": []
+    },
+    "errors": {
+      "files": [
+        "goya/errors.py"
+      ],
+      "depends_on": [
+        "normalize"
+      ],
+      "depends_on_transitive": [
+        "normalize"
+      ],
+      "tests": []
+    },
+    "gui": {
+      "files": [
+        "goya/gui.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "normalize"
+      ],
+      "tests": []
+    },
+    "ide": {
+      "files": [
+        "goya/ide.py"
+      ],
+      "depends_on": [
+        "errors",
+        "interpreter",
+        "lexer",
+        "parser"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "gui",
+        "interpreter",
+        "lexer",
+        "normalize",
+        "parser",
+        "stdlib"
+      ],
+      "tests": []
+    },
+    "interpreter": {
+      "files": [
+        "goya/interpreter.py"
+      ],
+      "depends_on": [
+        "errors",
+        "gui",
+        "normalize",
+        "parser",
+        "stdlib"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "gui",
+        "normalize",
+        "parser",
+        "stdlib"
+      ],
+      "tests": []
+    },
+    "lexer": {
+      "files": [
+        "goya/lexer.py"
+      ],
+      "depends_on": [
+        "errors",
+        "normalize"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "normalize"
+      ],
+      "tests": []
+    },
+    "normalize": {
+      "files": [
+        "goya/normalize.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "parser": {
+      "files": [
+        "goya/parser.py"
+      ],
+      "depends_on": [
+        "errors",
+        "normalize"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "normalize"
+      ],
+      "tests": []
+    },
+    "repl": {
+      "files": [
+        "goya/repl.py"
+      ],
+      "depends_on": [
+        "errors",
+        "interpreter",
+        "lexer",
+        "normalize",
+        "parser",
+        "stdlib"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "gui",
+        "interpreter",
+        "lexer",
+        "normalize",
+        "parser",
+        "stdlib"
+      ],
+      "tests": []
+    },
+    "stdlib": {
+      "files": [
+        "goya/stdlib.py"
+      ],
+      "depends_on": [
+        "errors",
+        "gui",
+        "normalize"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "gui",
+        "normalize"
+      ],
+      "tests": []
+    },
+    "studio": {
+      "files": [
+        "goya/studio.py"
+      ],
+      "depends_on": [
+        "errors",
+        "lexer",
+        "parser"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "lexer",
+        "normalize",
+        "parser"
+      ],
+      "tests": []
+    }
+  },
+  "integration_tests": [
+    "test_attrs.py",
+    "test_controls.py",
+    "test_errors.py",
+    "test_gui.py",
+    "test_interpreter.py",
+    "test_lexer.py",
+    "test_parser.py"
+  ],
+  "test_counts": {
+    "test_attrs.py": 11,
+    "test_controls.py": 14,
+    "test_errors.py": 6,
+    "test_gui.py": 6,
+    "test_interpreter.py": 40,
+    "test_lexer.py": 18,
+    "test_parser.py": 10
+  },
+  "derivation": "builder/hollowed/build.py (import_graph) on the original goya-lang 0.1.0 package: one unit per source file; U depends on V if U's file imports V's module anywhere in its ast (relative imports and absolute imports of the package, including function-level and TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive is its closure. This is the library's own structure, recorded for reference: an agent may organise its implementation differently. Tests: the library's whole suite, listed under integration_tests (not mapped to files); test_counts are the oracle's per-file counts."
+}

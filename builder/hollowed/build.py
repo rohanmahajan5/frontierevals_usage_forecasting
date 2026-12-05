@@ -76,7 +76,9 @@ SHARED_VERIFIER = {  # repo file -> task file
     "scorer/pytest.ini": "tests/pytest.ini",
     "config/qd_config.json": "tests/qd_config.json",
 }
-DOCKERFILE = "FROM python:3.12-slim\nRUN python3 -m pip install -q {deps}\nWORKDIR /app\nCOPY workdir/ /app/\n"
+DOCKERFILE = "FROM python:3.12-slim\n{apt}RUN python3 -m pip install -q {deps}\nWORKDIR /app\nCOPY workdir/ /app/\n"
+APT_INSTALL = "RUN apt-get update && apt-get install -y --no-install-recommends {pkgs} && rm -rf /var/lib/apt/lists/*\n"
+SYSTEM_PACKAGES = {"tkinter": "tk"}  # stdlib modules whose C libraries python:3.12-slim lacks
 SOLVE_SH = """\
 #!/usr/bin/env bash
 set -euo pipefail
@@ -625,11 +627,24 @@ def import_graph(package_dir: Path, package: str) -> dict[str, dict]:
 
 # ---------- task folder ----------
 
+def system_packages(*dirs: Path) -> list[str]:
+    """Debian packages for the stdlib modules the package or its tests import."""
+    found = set()
+    for path in (p for d in dirs for p in d.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(errors="ignore"))):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else (
+                [node.module] if isinstance(node, ast.ImportFrom) and node.module and not node.level else [])
+            found |= {SYSTEM_PACKAGES[n.split(".")[0]] for n in names if n.split(".")[0] in SYSTEM_PACKAGES}
+    return sorted(found)
+
+
 def build_environment(task: Path, lib: dict, deps: list[str], cache: Path) -> None:
     """workdir/ = the project without its package, tests, build files and .git."""
     paths = lib["paths"]
     workdir = task / "environment" / "workdir"
-    write(task / "environment" / "Dockerfile", DOCKERFILE.format(deps=" ".join(deps)))
+    pkgs = system_packages(paths["package"], paths["tests"])
+    apt = APT_INSTALL.format(pkgs=" ".join(pkgs)) if pkgs else ""
+    write(task / "environment" / "Dockerfile", DOCKERFILE.format(apt=apt, deps=" ".join(deps)))
     dropped = {paths["package"], paths["tests"]}
     for src in sorted(paths["project"].rglob("*")):
         rel = src.relative_to(paths["project"])
