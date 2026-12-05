@@ -9,7 +9,7 @@ Answers to every VERIFY item in `quote-and-deliver-spec.md` section 2, checked a
 | Question | Answer | Action for us |
 |---|---|---|
 | Reward path | `/logs/verifier/reward.json` (preferred) or `/logs/verifier/reward.txt` | `test.sh` writes both |
-| Float reward? | Yes. Any finite number; `reward.json` may hold several named numbers | Keep `reward` = 0/1 (INTERFACES), extras go in `reward.json` |
+| Float reward? | Yes. Any finite number; `reward.json` may hold several named numbers | `reward` = `tests_pass_fraction`; all other metrics stay in `scorecard.json` |
 | `tests/` visible to agent? | No. Uploaded to `/tests` only at grading, after the agent finishes | Reference hidden tests as `/tests/...` in `test.sh` |
 | Egress to model | Public by default; allowlist via `[agent].allowed_hosts` (hosted only) | Templates use public; allowlist `*.modal.direct` once hosted |
 | Per-task time limit | `[agent].timeout_sec` (generation), `[verifier].timeout_sec` (grading, default 600) | Template: 3600 / 600 |
@@ -40,8 +40,8 @@ Answers to every VERIFY item in `quote-and-deliver-spec.md` section 2, checked a
   runs after the agent's `run_cmd` has exited and after artifacts are saved.
   - Src: `grading.py` (`TESTS_DIR = "/tests"`, `TEST_SCRIPT_PATH = "/tests/test.sh"`, `grade_task`).
   - Doc: <https://docs.valkyrie.vals.ai/benchmarks/datasets.md>: "tests/ ... copied in for grading".
-- While the agent runs, the sandbox has the image (`environment/` or `[environment].docker_image`), `workdir/` copied into
-  `[environment].workdir`, and `instruction.md`.
+- While the agent runs, the sandbox has the image built from `environment/Dockerfile` and `instruction.md`.
+  - The starting repo lives in `environment/workdir/` and the Dockerfile copies it to `/app`: `valk dataset push` drops a top-level `workdir/`.
   - Doc: <https://docs.valkyrie.vals.ai/benchmarks/datasets.md> ("Put files in the working directory").
 - `solution/` is never uploaded for agent runs.
 - Shared mode (default): the verifier runs in the same sandbox after the agent, so it sees the agent's edits in the workdir.
@@ -137,7 +137,7 @@ Source: <https://modal.com/docs/guide/model-api-pricing.md>, retrieved 2026-12-0
   `quote.json`, `ledger.jsonl`, `exec_dag.json` as individual artifacts.
 - Scorecard: written by `tests/test.sh` to `/logs/verifier/scorecard.json`, downloaded under `verifier_output/`.
   It cannot be an agent `output_artifact` because agent artifacts are saved before grading.
-- Task template: `builder/templates/task.toml`. Dataset manifest: `builder/templates/dataset.toml` +
+- Task template: `builder/templates/task.toml` + `builder/templates/Dockerfile` (goes in `<task>/environment/`). Dataset manifest: `builder/templates/dataset.toml` +
   `builder/make_dataset_toml.py` (computes task digests once task folders exist; a `dataset.toml` with no tasks is rejected).
 - `dataset.toml` pins tasks by `[task].name`, so every `task.toml` needs `[task] name = "quote-and-deliver/<id>"`
   (lowercase `org/name`). Verified: the generator produced valid digests for the three shape-twin folders once names were added.
@@ -157,18 +157,30 @@ Source: <https://modal.com/docs/guide/model-api-pricing.md>, retrieved 2026-12-0
   - A run fails with `SecretsError` if any declared env var is missing, even when the agent never calls a model. A dummy value works for `scripted:oracle`.
   - The Tracker reads `.env` only at start: restart it after editing.
 
+### Hosted runs (verified on benchmark-tracker-prod, CLI 2026.12.2)
+
+- `valk dataset push` stores only `task.toml`, `instruction.md`, `environment/`, `tests/` and `solution/`.
+  - Put the starting repo in `environment/workdir/` with `environment/Dockerfile`: `FROM python:3.12-slim`, `RUN pip install pytest`, `WORKDIR /app`, `COPY workdir/ /app/`.
+  - Leave `docker_image` out of `task.toml`.
+- Sandboxes: `--provider modal` (team secret `modal-credentials`). Daytona has no team secret.
+- `--task-ids` takes task folder names (`--task-ids diamond`), not `[task].name`.
+- Model, with the team's `modal-model-key` and `modal-base-url` (OpenAI-compatible, includes `/v1`):
+  `valk run start ... --provider modal -k llm_provider openai -s OPENAI_API_KEY modal-model-key -s OPENAI_BASE_URL modal-base-url`.
+
 ### Model secrets in `harness/contract.yaml`
 
 - Hosted: `valk secret set modal-model-key 'wk-....ws-...'`. The contract maps it to `MODAL_MODEL_KEY`.
-- `MODAL_MODEL_API_URL` comes from `-k modal_url https://<workspace>--<model-api>.modal.direct` (the harness adds `/v1`).
+- Native Modal provider: `MODAL_MODEL_API_URL` comes from a secret holding the URL without `/v1` (the harness adds it), via `-s MODAL_MODEL_API_URL <secret>`.
+  - Not a `-k` parameter: Valkyrie substitutes run_cmd placeholders unquoted, so a URL kwarg would be a shell-injection path.
   - Or store a JSON secret `{"MODAL_MODEL_KEY": ..., "MODAL_MODEL_API_URL": ...}` and add `-s MODAL_MODEL_API_URL modal-model-key`.
-- OpenAI-compatible fallback is optional: `-k llm_provider openai -s OPENAI_API_KEY <secret> -s OPENAI_BASE_URL <secret>`.
+- OpenAI-compatible path (used for hosted runs above): `-k llm_provider openai -s OPENAI_API_KEY <secret> -s OPENAI_BASE_URL <secret>`. Not mapped by default.
 
 ### Local end-to-end run (scripted oracle, no hosted credentials)
 
 - One command: `scripts/local_run.sh datasets/shape_twins diamond scripted:oracle` (needs `make install` in `$VALKYRIE_DIR`, default `~/Valkyrie`).
-  - It starts the Tracker if needed, bakes oracle inputs into a throwaway bundle for `scripted:*`, runs one task, downloads to `~/qd_runs/<model>`, and prints the reward.
-  - Real model: `MODAL_MODEL_KEY=wk-... scripts/local_run.sh <dataset> <task> <model> -k modal_url https://...`.
+  - It starts the Tracker if needed, bakes oracle inputs into a throwaway bundle for `scripted:*`, runs one task, and prints the reward.
+  - Real model: `MODAL_MODEL_KEY=wk-... MODAL_MODEL_API_URL=https://... scripts/local_run.sh <dataset> <task> <model>`.
+  - Downloads go to `~/qd_runs/<model>/<task>`, replacing only that task's folder.
 
 - Result: shape-diamond graded `reward.json` = `{"reward": 1}`, on the earlier scorecard schema (all tests passed).
 - Steps, from the Valkyrie checkout and then this repo:
