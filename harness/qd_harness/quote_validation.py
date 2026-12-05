@@ -1,4 +1,4 @@
-"""Quote validation (spec section 4 phase 2, schema in section 6)."""
+"""Quote validation (Quote step; schema in spec section 6)."""
 import re
 
 UNIT_FIELDS = ("id", "brief", "files", "depends_on", "est_cost_usd", "est_minutes")

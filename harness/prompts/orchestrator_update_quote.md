@@ -1,0 +1,1 @@
+Update point ({{triggers}}). Your clock is t={{elapsed_minutes}} simulated minutes; {{spent_usd}} USD spent so far. You may submit a revised quote with `update_quote` (same fields as `submit_quote`), then continue.

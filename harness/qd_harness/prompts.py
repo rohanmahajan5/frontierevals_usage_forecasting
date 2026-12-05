@@ -24,16 +24,36 @@ def _fmt(x):
     return f"{x:g}"
 
 
-def scoring_values(cfg, model):
-    """Rate card, prices, band and caps, as shown to the orchestrator."""
+def _names(tools):
+    return ", ".join(f"`{t}`" for t in tools)
+
+
+def _tool_lists(settings):
+    """`<phase>_tools` and `<time class>_tools` (only tools some phase can use), from config."""
+    phase_tools = settings["phase_tools"]
+    values = {f"{phase}_tools": _names(tools) for phase, tools in phase_tools.items()}
+    used = list(dict.fromkeys(t for tools in phase_tools.values() for t in tools))
+    classes = settings["tool_time_class"]
+    for cls in set(classes.values()):
+        values[f"{cls}_tools"] = _names(t for t in used if classes.get(t, classes["_default"]) == cls)
+    return values
+
+
+def prompt_values(cfg, model):
+    """Rate card, prices, caps and tool lists, as shown to the orchestrator."""
     price = price_for(cfg, model)
     values = {k: _fmt(v) for k, v in cfg["rate_card"].items()}
     values.update({k: _fmt(v) for k, v in cfg["caps"].items()})
+    values.update(_tool_lists(cfg["harness"]))
     values.update({
-        "band_B": _fmt(cfg["band_B"]),
         "model": model,
         "price_input": _fmt(price["input"]),
         "price_cached_input": _fmt(price["cached_input"]),
         "price_output": _fmt(price["output"]),
     })
     return values
+
+
+def progress_values(state):
+    """The orchestrator's clock and spend so far."""
+    return {"elapsed_minutes": f"{state.orchestrator.clock.t / 60:.2f}", "spent_usd": f"{state.ledger.cost_usd():.4f}"}

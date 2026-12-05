@@ -15,6 +15,16 @@ def turns_since_user(messages):
     return n
 
 
+def turns_since(messages, prefix):
+    """Assistant turns since the last user message starting with `prefix`."""
+    n = 0
+    for m in reversed(messages):
+        if m["role"] == "user" and m["content"].startswith(prefix):
+            return n
+        n += m["role"] == "assistant"
+    return n
+
+
 def is_subagent(agent):
     from ..subagent import AGENT_PREFIX
 

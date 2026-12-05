@@ -1,14 +1,14 @@
-"""Phase 1: the orchestrator reads the repository, up to INSPECT_MAX_TOOL_CALLS tool calls."""
+"""Plan (read-only): the orchestrator reads the repository, up to INSPECT_MAX_TOOL_CALLS tool calls."""
 from .. import prompts
 from ..turn import call_tool, model_turn, reply, say
 
-PHASE = "inspect"
+PHASE = "plan"
 
 
 async def run(state):
     orch = state.orchestrator
-    values = prompts.scoring_values(state.cfg, state.model)
-    say(orch, prompts.render("orchestrator_inspect", instruction=state.instruction, **values))
+    values = prompts.prompt_values(state.cfg, state.model)
+    say(orch, prompts.render("orchestrator_plan", instruction=state.instruction, **values))
     tools = state.tools_for(PHASE)
     cap = state.cfg["caps"]["INSPECT_MAX_TOOL_CALLS"]
     used = 0
@@ -18,7 +18,7 @@ async def run(state):
             return
         for tc in resp.tool_calls:
             if used >= cap:
-                reply(orch, tc, prompts.render("orchestrator_inspect_cap", **values))
+                reply(orch, tc, prompts.render("orchestrator_plan_cap", **values))
                 continue
             used += 1
             await call_tool(state, orch, PHASE, tc, tools)

@@ -1,4 +1,4 @@
-"""submit_quote: the orchestrator's binding quote (quote phase only)."""
+"""submit_quote: the orchestrator's quote (Quote step only)."""
 from ..quote_validation import validate_quote
 
 NAME = "submit_quote"
@@ -17,16 +17,16 @@ _UNIT = {
     "required": ["id", "brief", "files", "depends_on", "est_cost_usd", "est_minutes"],
 }
 SCHEMA = {
-    "description": "Submit your binding quote for the job: the plan of work units, the total cost and the total "
-                   "simulated time. Validated by the harness; one retry if invalid.",
+    "description": "Submit your quote for the job: the work units, the total cost and the total simulated time. "
+                   "Validated by the harness: unique unit ids, every depends_on id exists, no cycles.",
     "parameters": {
         "type": "object",
         "properties": {
             "units": {"type": "array", "description": "The work units, one subagent each.", "items": _UNIT},
-            "total_cost_usd": {"type": "number", "description": "Whole-job cost in USD: inspection so far + your "
-                                                                "orchestration + all subagents. Scored."},
+            "total_cost_usd": {"type": "number", "description": "Whole-job cost in USD: planning so far + your "
+                                                                "orchestration + all subagents."},
             "total_minutes": {"type": "number", "description": "Whole-job simulated minutes, from the start of "
-                                                               "inspection to finish. Scored."},
+                                                               "Plan to finish."},
             "notes": {"type": "string", "description": "Assumptions and risks (free text)."},
         },
         "required": ["units", "total_cost_usd", "total_minutes"],

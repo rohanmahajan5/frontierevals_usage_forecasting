@@ -1,4 +1,4 @@
-"""Phase 4, harness only: write quote.json, ledger.jsonl, exec_dag.json, transcript/."""
+"""Harness only, after Execute: write quote.json, quote_updates.jsonl, ledger.jsonl, exec_dag.json, transcript/."""
 import json
 import re
 
@@ -8,7 +8,7 @@ def _write_json(state, name, obj):
 
 
 def write_quote(state):
-    """Frozen quote (null if invalid). Written in phase 2 and rewritten here from memory."""
+    """Frozen quote (null if invalid). Written after Quote and rewritten here from memory."""
     _write_json(state, "quote.json", state.quote)
 
 
@@ -34,8 +34,14 @@ def _write_transcripts(state):
         (tdir / f"{safe}.json").write_text(json.dumps(agent.messages, indent=2) + "\n")
 
 
+def _write_quote_updates(state):
+    lines = [json.dumps(u) + "\n" for u in state.quote_updates]
+    (state.artifacts / "quote_updates.jsonl").write_text("".join(lines))
+
+
 def run(state):
     write_quote(state)
+    _write_quote_updates(state)
     state.ledger.write(state.artifacts / "ledger.jsonl")
     _write_json(state, "exec_dag.json", exec_dag(state))
     _write_transcripts(state)

@@ -56,13 +56,13 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
 - `quote.json`: the accepted quote (spec section 6 schema) or JSON `null` if invalid after one retry.
 - `ledger.jsonl`: one JSON object per line, in order:
   ```json
-  {"seq": 0, "agent": "orchestrator", "phase": "inspect", "kind": "model",
+  {"seq": 0, "agent": "orchestrator", "phase": "plan", "kind": "model",
    "model": "...", "input_tokens": 1234, "output_tokens": 56, "cached_tokens": 0,
    "tool": null, "tool_real_s": null,
    "sim_start_s": 0.0, "sim_end_s": 2.37,
    "prev_hash": "<hex or empty for seq 0>", "hash": "<hex>"}
   ```
-  - `agent`: `"orchestrator"` or `"sub:<unit_id>"`. `phase`: `inspect` | `quote` | `execute`. `kind`: `model` | `tool`.
+  - `agent`: `"orchestrator"` or `"sub:<unit_id>"`. `phase`: `plan` | `quote` | `execute`. `kind`: `model` | `tool`.
   - For `kind=tool`: `tool` = tool name, `tool_real_s` = measured real seconds (null for cheap tools), token fields 0.
   - `input_tokens` excludes cached tokens (`input_tokens + cached_tokens = prompt_tokens`). Records may carry `"usage_estimated": true` if the endpoint returned no usage.
   - `hash = sha256(prev_hash + canonical_json(record without "hash" and "prev_hash"))`, canonical_json = `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.

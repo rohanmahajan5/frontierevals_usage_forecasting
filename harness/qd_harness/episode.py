@@ -1,9 +1,9 @@
-"""One Quote-and-Deliver episode: the phase list of spec section 4."""
+"""One Quote-and-Deliver episode: Plan, Quote, Execute (Grade runs afterwards, in the verifier)."""
 import asyncio
 import traceback
 
 from .accounting.caps import CapExceeded
-from .phases import close, execute, inspect, quote, setup
+from .phases import close, execute, plan, quote, setup
 from .subagent import cancel_all
 
 
@@ -31,6 +31,6 @@ class Episode:
         return state.status
 
     async def _orchestrator_phases(self):
-        await inspect.run(self.state)
+        await plan.run(self.state)
         await quote.run(self.state)
         await execute.run(self.state)

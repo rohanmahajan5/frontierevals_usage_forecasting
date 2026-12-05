@@ -1,1 +1,2 @@
-"""Spec section 4: setup (0), inspect (1), quote (2), execute (3), close (4)."""
+"""The orchestrator's steps: plan, quote (both read-only), execute. Grade is the verifier, outside the
+harness. setup / close are harness bookkeeping before and after."""

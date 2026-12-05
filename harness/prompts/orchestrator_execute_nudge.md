@@ -1,1 +1,1 @@
-You did not call a tool. Continue the job with a tool call, or call `finish(report)` if the job is done. If you reply without a tool call again, the job ends now.
+You did not call a tool. Call a tool, or `finish(report)` if the job is done. Another reply without a tool call ends the job.

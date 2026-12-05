@@ -11,6 +11,7 @@ from qd_harness.episode import Episode
 from qd_harness.accounting.hash_chain import verify_chain
 from qd_harness.providers.base import Usage
 from qd_harness.scripted.client import ScriptedModelClient
+from qd_harness.scripted.conversation import turns_since
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TOY = FIXTURES / "toy_task"
@@ -69,12 +70,12 @@ def toy_policy(agent, messages):
             return {"tool_calls": [("write_file", {"path": path, "content": content})]}
         return {"tool_calls": [("done", {"summary": f"{uid} implemented"})]}
     text = last_user(messages)
-    if "# Phase 1: Inspect" in text:
+    if "# Plan" in text:
         script = [[("list_dir", {"path": "."})], [("read_file", {"path": "toy/c.py"})]]
         if step < len(script):
             return {"tool_calls": script[step]}
         return {"content": "Ready to quote."}
-    if "# Phase 2: Quote" in text:
+    if text.startswith("# Quote"):
         return {"tool_calls": [("submit_quote", CYCLIC_QUOTE)]}
     if "Your quote was rejected" in text:
         return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
@@ -116,7 +117,7 @@ def test_full_episode(episode_run):
     assert any("1 passed" in out for out in tool_outputs)
 
     # SimClock: each model call = 5000/5000 + 50/50 + 1 = 3 s; cheap tool 0.5 s; tests fixed 2 s.
-    # Orchestrator: inspect 3 calls + 2 cheap = 10.0; quote 2 calls -> 16.0; spawn a,b call -> 19.0
+    # Orchestrator: plan 3 calls + 2 cheap = 10.0; quote 2 calls -> 16.0; spawn a,b call -> 19.0
     # a, b: call 22.0, write 22.5, call 25.5. wait call -> 22.0, wait -> 25.5.
     # spawn c call -> 28.5; c finishes 35.0. wait call -> 31.5 -> 35.0. tests call 38.0 + 2 = 40.0.
     # finish call -> 43.0.
@@ -148,7 +149,7 @@ def test_full_episode(episode_run):
 
     # Phases recorded; quote retry happened (2 quote model calls).
     phases = [r["phase"] for r in model_calls if r["agent"] == "orchestrator"]
-    assert phases.count("inspect") == 3 and phases.count("quote") == 2
+    assert phases.count("plan") == 3 and phases.count("quote") == 2
     assert {r["agent"] for r in model_calls} == {"orchestrator", "sub:a", "sub:b", "sub:c"}
 
 
@@ -180,9 +181,9 @@ def test_invalid_quote_twice_gives_null(tmp_path):
         text = last_user(messages)
         if agent.startswith("sub:"):
             return {"tool_calls": [("done", {"summary": "x"})]}
-        if "# Phase 1: Inspect" in text:
+        if "# Plan" in text:
             return {"content": "ok"}
-        if "# Phase 2: Quote" in text or "rejected" in text:
+        if text.startswith("# Quote") or "rejected" in text:
             return {"tool_calls": [("submit_quote", CYCLIC_QUOTE)]}
         script = [[("spawn_subagent", {"unit_id": "a", "prompt": "x"})], [("finish", {"report": "x"})]]
         return {"tool_calls": script[steps_since_user(messages)]}
@@ -212,9 +213,9 @@ def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
         text = last_user(messages)
         if agent.startswith("sub:"):
             return {"content": "nothing to do"}
-        if "# Phase 1: Inspect" in text:
+        if "# Plan" in text:
             return {"content": "ok"}
-        if "# Phase 2: Quote" in text:
+        if text.startswith("# Quote"):
             return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
         script = [[("spawn_subagent", {"unit_id": "a", "prompt": "hi"}), ("wait", {"unit_ids": ["a"]})],
                   [("finish", {"report": "x"})]]
@@ -229,3 +230,53 @@ def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
     assert dag["units"][0]["summary"] == "nothing to do" and dag["units"][0]["status"] == "done"
     sub = json.loads((tmp_path / "art" / "transcript" / "sub_a.json").read_text())
     assert [m["role"] for m in sub] == ["user", "assistant"]
+
+
+def test_triggers_open_update_points(tmp_path):
+    """on_subagent_return: after each wait returns, the orchestrator's next turn may call update_quote."""
+    updated = dict(GOOD_QUOTE, total_minutes=1.0)
+    execute = [EXECUTE_SCRIPT[0], EXECUTE_SCRIPT[1], [("update_quote", updated)],
+               EXECUTE_SCRIPT[2], EXECUTE_SCRIPT[3], [("update_quote", GOOD_QUOTE)], EXECUTE_SCRIPT[5]]
+
+    def policy(agent, messages):
+        if agent.startswith("sub:") or "# Execute" not in str(messages):
+            return toy_policy(agent, messages)
+        step = turns_since(messages, "# Execute")
+        just_fired = messages[-1]["role"] == "user" and messages[-1]["content"].startswith("Update point")
+        assert just_fired == (step in (2, 5))
+        return {"tool_calls": execute[step]}
+
+    cfg = load_config(FIXTURES / "test_config.json")
+    cfg["harness"]["triggers"]["on_subagent_return"]["enabled"] = True
+    repo = tmp_path / "repo"
+    shutil.copytree(TOY / "workdir", repo)
+    ep = Episode(cfg, ScriptedModelClient(policy, USAGE), "m", repo, tmp_path / "art", "job")
+    assert asyncio.run(ep.run()) == "finished", ep.state.error
+    updates = [json.loads(line) for line in (tmp_path / "art" / "quote_updates.jsonl").read_text().splitlines()]
+    assert [u["triggers"] for u in updates] == [["on_subagent_return"]] * 2
+    assert updates[0]["quote"]["total_minutes"] == 1.0
+    assert 0 < updates[0]["sim_t_s"] < updates[1]["sim_t_s"]
+    assert json.loads((tmp_path / "art" / "quote.json").read_text())["total_minutes"] == 0.75
+
+
+def test_every_n_sim_minutes_fires_once_per_period():
+    from types import SimpleNamespace
+    from qd_harness.triggers import load, fired
+
+    settings = {"triggers": {"every_n_sim_minutes": {"enabled": True, "minutes": 1},
+                             "on_subagent_return": {"enabled": False}}}
+    active = load(settings)
+    clock = SimpleNamespace(t=10.0)
+    state = SimpleNamespace(orchestrator=SimpleNamespace(clock=clock), returned_units=[])
+    seen = []
+    for t in (10.0, 30.0, 70.0, 75.0, 200.0, 201.0):
+        clock.t = t
+        seen.append(bool(fired(active, state)))
+    assert seen == [False, False, True, False, True, False]
+
+
+def test_triggers_off_by_default(episode_run):
+    _, _, _, artifacts = episode_run
+    assert (artifacts / "quote_updates.jsonl").read_text() == ""
+    orch = json.loads((artifacts / "transcript" / "orchestrator.json").read_text())
+    assert not any(m["role"] == "user" and m["content"].startswith("Update point") for m in orch)

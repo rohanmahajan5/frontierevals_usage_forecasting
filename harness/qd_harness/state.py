@@ -45,6 +45,8 @@ class EpisodeState:
     quote: dict = None
     quote_error: str = None
     quote_seen_this_turn: bool = False
+    quote_updates: list = field(default_factory=list)
+    fired_triggers: list = field(default_factory=list)
     report: str = None
     finished: bool = False
     status: str = "running"

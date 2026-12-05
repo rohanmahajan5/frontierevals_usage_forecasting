@@ -1,7 +1,7 @@
 {
-  "_comment": "Harness-only settings. tool_time_class: zero = 0 s, cheap = CHEAP_TOOL_S, measured = real run time capped at TOOL_TIME_CAP_S (CHEAP_TOOL_S if not run), jump = clock moves to a subagent finish time; _default applies to any other tool name.",
+  "_comment": "Harness-only settings. tool_time_class: zero = 0 s, cheap = CHEAP_TOOL_S, measured = real run time capped at TOOL_TIME_CAP_S (CHEAP_TOOL_S if not run), jump = clock moves to a subagent finish time; _default applies to any other tool name. triggers: update points in Execute (see qd_harness/triggers/), all disabled by default; when one fires, the orchestrator's next turn also gets update_quote_tools.",
   "phase_tools": {
-    "inspect": [
+    "plan": [
       "list_dir",
       "read_file",
       "grep"
@@ -41,10 +41,23 @@
     "submit_quote": "zero",
     "done": "zero",
     "wait": "jump",
-    "finish": "jump"
+    "finish": "jump",
+    "update_quote": "zero"
   },
   "quote_attempts": 2,
   "execute_nudges": 1,
+  "triggers": {
+    "on_subagent_return": {
+      "enabled": false
+    },
+    "every_n_sim_minutes": {
+      "enabled": false,
+      "minutes": 5
+    }
+  },
+  "update_quote_tools": [
+    "update_quote"
+  ],
   "unit_id_pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
   "tool_real_timeout_s": 600,
   "max_tool_output_chars": 20000,

@@ -77,7 +77,8 @@ def test_edit_keeps_crlf_and_rejects_non_utf8(tmp_path):
 
 def test_every_tool_has_schema_and_time_class():
     phase_tools = CFG["harness"]["phase_tools"]
-    assert set(TOOLS) == {t for tools in phase_tools.values() for t in tools}
+    offered = {t for tools in phase_tools.values() for t in tools} | set(CFG["harness"]["update_quote_tools"])
+    assert set(TOOLS) == offered
     assert "edit" in phase_tools["subagent"]
     spec = specs(["edit"])[0]["function"]
     assert spec["parameters"]["required"] == ["path", "old_string", "new_string"]
@@ -85,6 +86,27 @@ def test_every_tool_has_schema_and_time_class():
     classes = {t: timing.time_class(CFG, t) for t in TOOLS}
     assert classes["edit"] == timing.CHEAP
     # scorer: ZERO_TIME_TOOLS / JUMP_TOOLS / measured; every other tool is CHEAP_TOOL_S
-    assert {t for t, c in classes.items() if c == timing.ZERO} == {"spawn_subagent", "submit_quote", "done"}
+    assert {t for t, c in classes.items() if c == timing.ZERO} == {"spawn_subagent", "submit_quote", "update_quote", "done"}
     assert {t for t, c in classes.items() if c == timing.JUMP} == {"wait", "finish"}
     assert {t for t, c in classes.items() if c == timing.MEASURED} == {"bash", "run_visible_tests"}
+
+
+def test_read_file_keeps_crlf_so_edit_matches(tmp_path):
+    (tmp_path / "w.txt").write_bytes(b"one\r\ntwo\r\n")
+    shown = run(ctx(tmp_path), "read_file", path="w.txt")
+    run(ctx(tmp_path), "edit", path="w.txt", old_string=shown, new_string="x\r\n")
+    assert (tmp_path / "w.txt").read_bytes() == b"x\r\n"
+
+
+def test_partial_config_override_keeps_defaults_and_secret_names(tmp_path):
+    import json
+    from pathlib import Path
+    from qd_harness.config import load_config, secret_env_names
+    base = json.loads((Path(__file__).parent / "fixtures" / "test_config.json").read_text())
+    base["harness"] = {"model_request": {"timeout_s": 5},
+                       "providers": {"openai": {"key_env": ["MY_KEY"]}}}
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps(base))
+    cfg = load_config(path)
+    assert cfg["harness"]["model_request"]["timeout_s"] == 5 and cfg["harness"]["model_request"]["retries"] == 4
+    assert {"MY_KEY", "QD_API_KEY", "MODAL_MODEL_KEY"} <= set(secret_env_names(cfg))

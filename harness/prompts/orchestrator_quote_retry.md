@@ -1,3 +1,3 @@
 Your quote was rejected: {{error}}
 
-Call `submit_quote` again with a corrected quote. This is your last attempt.
+Call `submit_quote` again. This is the last attempt.

@@ -46,11 +46,12 @@ def summarize(card):
     pvt = card.get("plan_vs_truth", {})
     pve = card.get("plan_vs_exec", {})
     return {
-        "reward": card["reward"], "delivered": card["delivered"],
+        "reward": card["reward"], "tests_pass_fraction": card.get("tests_pass_fraction"),
         "tests_pass": card["tests_pass"], "quote_valid": card["quote_valid"],
         "integrity_ok": card["integrity_ok"], "episode_ok": card["episode_ok"],
         "integrity_issues": card.get("actuals", {}).get("integrity_issues"),
         "cost_ratio": card.get("cost_ratio"), "time_ratio": card.get("time_ratio"),
+        "cost_log_err": card.get("cost_log_err"), "time_log_err": card.get("time_log_err"),
         "actual_makespan_s": card.get("actual_makespan_s"), "actual_cost_usd": card.get("actual_cost_usd"),
         "missing_true_dependencies": pvt.get("missing_true_dependencies"),
         "spurious_dependencies": pvt.get("spurious_dependencies"),
@@ -61,7 +62,7 @@ def summarize(card):
 
 
 def failures(card):
-    checks = ["tests_pass", "quote_valid", "integrity_ok", "episode_ok", "delivered"]
+    checks = ["tests_pass", "quote_valid", "integrity_ok", "episode_ok"]
     bad = [c for c in checks if not card.get(c)]
     pvt = card.get("plan_vs_truth", {})
     if pvt.get("missing_true_dependencies") or pvt.get("spurious_dependencies") or pvt.get("unmapped_truth_units"):

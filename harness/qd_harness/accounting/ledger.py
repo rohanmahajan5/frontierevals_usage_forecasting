@@ -1,4 +1,4 @@
-"""One record per model call and per tool call; held in memory, written once in phase 4."""
+"""One record per model call and per tool call; held in memory, written once at close."""
 import json
 
 from . import caps, timing

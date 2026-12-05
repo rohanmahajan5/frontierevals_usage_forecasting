@@ -1,4 +1,4 @@
-"""Phase 2: the orchestrator calls submit_quote; one retry; the accepted quote is frozen."""
+"""Quote (read-only): the orchestrator calls submit_quote; one retry; the accepted quote is frozen."""
 from .. import prompts
 from ..turn import call_tool, model_turn, say
 from . import close
@@ -8,8 +8,7 @@ PHASE = "quote"
 
 async def run(state):
     orch = state.orchestrator
-    say(orch, prompts.render("orchestrator_quote", elapsed_minutes=f"{orch.clock.t / 60:.2f}",
-                             spent_usd=f"{state.ledger.cost_usd():.4f}"))
+    say(orch, prompts.render("orchestrator_quote", **prompts.progress_values(state)))
     tools = state.tools_for(PHASE)
     attempts = state.settings["quote_attempts"]
     for attempt in range(1, attempts + 1):

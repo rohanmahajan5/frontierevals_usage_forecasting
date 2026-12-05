@@ -1,7 +1,7 @@
 """Scripted "oracle" model for acceptance tests ONLY (`--model scripted:oracle`).
 
 Reads the task's hidden truth_dag.json and solution/files from $QD_ORACLE_TASK_DIR, which
-a real agent never has. It inspects, quotes the true DAG with a forecast computed from the
+a real agent never has. It plans, quotes the true DAG with a forecast computed from the
 rate card, spawns each wave (topological level) and waits for it in the same response, and
 the subagents write the oracle files.
 """
@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 from ..accounting.pricing import price_for
-from .conversation import is_subagent, last_user_text, turns_since_user, unit_of
+from .conversation import is_subagent, last_user_text, turns_since, turns_since_user, unit_of
 
 ESTIMATED_TEST_S = 1.0
 
@@ -49,7 +49,7 @@ class OraclePolicy:
         cheap = rate["CHEAP_TOOL_S"]
         unit_s = {uid: (len(u["files"]) + 1) * call_s + len(u["files"]) * cheap for uid, u in self.units.items()}
         unit_usd = {uid: (len(u["files"]) + 1) * call_usd for uid, u in self.units.items()}
-        # inspect: 2 calls + list_dir; quote: 1 call; per wave: one spawn+wait call + max unit; tests call + run; finish call
+        # plan: 2 calls + list_dir; quote: 1 call; per wave: one spawn+wait call + max unit; tests call + run; finish call
         orch_calls = 2 + 1 + len(self.levels) + 2
         total_s = 3 * call_s + cheap
         for level in self.levels:
@@ -83,11 +83,12 @@ class OraclePolicy:
                 return {"tool_calls": [("write_file", {"path": path, "content": content})]}
             return {"tool_calls": [("done", {"summary": f"{uid}: wrote {', '.join(files)}"})]}
         text = last_user_text(messages)
-        if "# Phase 1: Inspect" in text:
+        if "# Plan" in text:
             if step == 0:
                 return {"tool_calls": [("list_dir", {"path": ".", "recursive": True})]}
             return {"content": "Ready to quote."}
-        if "# Phase 2: Quote" in text or "Your quote was rejected" in text:
+        if text.startswith("# Quote") or "Your quote was rejected" in text:
             return {"tool_calls": [("submit_quote", self.quote)]}
         script = self._execute_script()
+        step = turns_since(messages, "# Execute")
         return {"tool_calls": script[min(step, len(script) - 1)]}
