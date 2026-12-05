@@ -246,7 +246,6 @@
     }
   },
   "integration_tests": [
-    "test_architectural_fixes.py",
     "test_canon_core.py",
     "test_deterministic_lenses.py",
     "test_e2e_examples.py",
@@ -254,7 +253,6 @@
     "test_spec_errors.py"
   ],
   "test_counts": {
-    "test_architectural_fixes.py": 5,
     "test_canon_core.py": 3,
     "test_deterministic_lenses.py": 2,
     "test_e2e_examples.py": 1,

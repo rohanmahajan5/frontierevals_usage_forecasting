@@ -1,11 +1,5 @@
 {
   "per_file": {
-    "test_architectural_fixes.py": {
-      "oracle": 5,
-      "oracle_passed": 5,
-      "fail_to_pass": 5,
-      "pass_to_pass": 0
-    },
     "test_canon_core.py": {
       "oracle": 3,
       "oracle_passed": 3,
@@ -37,10 +31,10 @@
       "pass_to_pass": 0
     }
   },
-  "oracle_passed": 16,
-  "fail_to_pass": 16,
+  "oracle_passed": 11,
+  "fail_to_pass": 11,
   "pass_to_pass": 0,
-  "oracle_seconds": 5.138968633999866,
+  "oracle_seconds": 4.151152948000345,
   "visible_smoke_passes": {
     "start": false,
     "oracle": true

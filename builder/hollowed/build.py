@@ -356,13 +356,33 @@ def build_tests(task: Path, lib: dict, upstream: Path) -> list[str]:
         copy(tests_src / name, hidden / name)
     for src, dst in lib.get("test_helpers", {}).items():
         copy(upstream / src, hidden / dst)
-    test_files = sorted(p.name for p in tests_src.glob("test_*.py") if p.name not in lib.get("exclude_tests", {}))
+    excluded = lib.setdefault("exclude_tests", {})
+    for path in tests_src.glob("test_*.py"):
+        if returns_verdict(path):
+            excluded[path.name] = "its tests return a result instead of asserting, so pytest passes them regardless"
+    test_files = sorted(p.name for p in tests_src.glob("test_*.py") if p.name not in excluded)
     for name in test_files:
         copy(tests_src / name, hidden / name)
     for src, dst in SHARED_VERIFIER.items():
         copy(ROOT / src, task / dst)
     (task / "tests" / "test.sh").chmod(0o755)
     return test_files
+
+
+def returns_verdict(path: Path) -> bool:
+    """True if a test function returns a value: pytest ignores it, so the check never fails."""
+    def own_returns(fn: ast.AST):
+        stack = list(ast.iter_child_nodes(fn))
+        while stack:
+            node = stack.pop()
+            if isinstance(node, ast.Return) and node.value is not None and not (
+                    isinstance(node.value, ast.Constant) and node.value.value is None):
+                yield node
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                stack.extend(ast.iter_child_nodes(node))
+    tests = [n for n in ast.walk(ast.parse(path.read_text()))
+             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")]
+    return any(any(own_returns(t)) for t in tests)
 
 
 def write_truth_dag(task: Path, lib: dict, upstream: Path, test_files: list[str], test_counts: dict | None) -> dict:
