@@ -127,6 +127,10 @@ workdir = "/app"
 cpus = 2
 memory_mb = 4096
 
+[environment.healthcheck]
+# The base image has no pytest; the agent's run_visible_tests() needs it.
+command = "python3 -m pip install -q pytest"
+
 [agent]
 # Real wall-clock generation limit (setup/install/grading excluded). Simulated limit is MAX_SIM_MINUTES.
 timeout_sec = 3600
