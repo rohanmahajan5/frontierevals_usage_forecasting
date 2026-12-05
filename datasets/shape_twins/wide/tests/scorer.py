@@ -447,6 +447,8 @@ def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
         card["actuals"] = {k: v for k, v in actuals.items() if k not in ("agent_busy_s",)}
     episode_status = exec_dag.get("status", "finished") if isinstance(exec_dag, dict) else None
     card["episode_status"] = episode_status
+    from_ledger = actuals is not None and actuals["source"] == "ledger"
+    card["episode_ok"] = episode_status == "finished" if from_ledger else episode_status in (None, "finished")
     integrity_ok = actuals is not None and not actuals.get("integrity_issues")
     card["integrity_ok"] = integrity_ok
     card["tests_pass_fraction"] = tests["pass_fraction"]
