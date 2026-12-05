@@ -20,7 +20,7 @@ from qd_harness.llm import make_client  # noqa: E402
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--problem-statement", required=True, help="path to instruction.md (the job)")
-    p.add_argument("--model", required=True, help="model name, or scripted:noop for a no-API smoke run")
+    p.add_argument("--model", required=True, help="model name; scripted:noop (no-API smoke run) or scripted:oracle (tests only, needs QD_ORACLE_TASK_DIR)")
     p.add_argument("--repo", default=os.getcwd(), help="repository the agent works in (default: cwd)")
     p.add_argument("--artifacts-dir", default=os.environ.get("QD_ARTIFACTS_DIR", "/tmp/qd_artifacts"))
     p.add_argument("--config", default=None, help="qd_config.json (default: $QD_CONFIG, bundled, or repo config/)")
@@ -35,7 +35,7 @@ def main(argv=None):
         sys.exit(f"artifacts dir {artifacts} must be outside the repo {repo}")
     cfg = load_config(args.config)
     instruction = Path(args.problem_statement).read_text()
-    client = make_client(args.model)
+    client = make_client(args.model, cfg)
     episode = Episode(cfg, client, args.model, repo, artifacts, instruction)
     status = asyncio.run(episode.run())
     summary = {

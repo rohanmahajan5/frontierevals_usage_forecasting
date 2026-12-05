@@ -11,6 +11,7 @@ python run_agent.py --problem-statement /path/instruction.md --model MODEL \
 - Endpoint: `QD_BASE_URL` / `QD_API_KEY` (fallback `OPENAI_BASE_URL` / `OPENAI_API_KEY`). Optional `QD_MAX_TOKENS`, `QD_TEMPERATURE`, `QD_MAX_RETRIES`. These keys are stripped from the env of `bash` / test subprocesses.
 - Config lookup: `--config`, `$QD_CONFIG`, `harness/qd_config.json` (bundled copy for Valkyrie), `../config/qd_config.json`. Prices keyed by the exact `--model` string, else `_default`.
 - `--model scripted:noop` runs a full episode with no API (one no-op unit) for packaging smoke tests.
+- `--model scripted:oracle` (tests only) reads the task's hidden `truth_dag.json` + `solution/files` from `$QD_ORACLE_TASK_DIR`, quotes the true DAG with a forecast computed from the rate card, spawns units wave by wave and writes the oracle files. `python scripts/oracle_acceptance.py --task-dir datasets/shape_twins/diamond` runs it end to end through the task's `tests/test.sh` and checks the scorecard.
 - Prints a one-line JSON summary (status, makespan, cost) to stdout; exit code 0 unless arguments are bad.
 
 ## Layout
@@ -35,4 +36,4 @@ python run_agent.py --problem-statement /path/instruction.md --model MODEL \
 
 ## Tests
 
-`python -m pytest -q tests` (needs `pytest`). `tests/test_e2e.py` runs a scripted episode on `tests/fixtures/toy_task` (a, b parallel, c after both) and checks every artifact, the hash chain, realized deps, cost, and the exact SimClock timeline (makespan 43 s vs 55.5 s of summed busy time).
+`python -m pytest -q tests` (needs `pytest`). `tests/test_e2e.py` runs a scripted episode on `tests/fixtures/toy_task` (a, b parallel, c after both) and checks every artifact, the hash chain, realized deps, cost, and the exact SimClock timeline (makespan 43 s vs 55.5 s of summed busy time). `tests/test_oracle_acceptance.py` runs the oracle acceptance check on all three shape twins (skips if `datasets/` is absent; override with `QD_DATASETS_DIR`).

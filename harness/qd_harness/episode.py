@@ -209,7 +209,7 @@ class Episode:
             seen_quote = False
             for tc in resp.tool_calls:
                 if tc.name != "submit_quote":
-                    self.ledger.record_tool(agent, "quote", clock, tc.name, sim_seconds=0.0)
+                    self.ledger.record_tool(agent, "quote", clock, tc.name)
                     out = "Error: only submit_quote is available in this phase."
                 elif seen_quote:
                     self.ledger.record_tool(agent, "quote", clock, tc.name, sim_seconds=0.0)

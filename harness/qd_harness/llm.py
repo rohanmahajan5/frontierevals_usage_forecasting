@@ -158,7 +158,12 @@ def noop_policy(agent, messages):
 SCRIPTED_POLICIES = {"noop": noop_policy}
 
 
-def make_client(model):
+def make_client(model, cfg=None):
+    if model == "scripted:oracle":
+        from .oracle import OraclePolicy
+
+        usage = Usage(5000, 50, 0)
+        return ScriptedModelClient(OraclePolicy(cfg, model, usage), usage=usage)
     if model.startswith("scripted:"):
         return ScriptedModelClient(SCRIPTED_POLICIES[model.split(":", 1)[1]])
     return OpenAIModelClient(model)
