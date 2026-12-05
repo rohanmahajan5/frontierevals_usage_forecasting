@@ -195,6 +195,13 @@ def test_plan_without_files_maps_by_name(tmp_path):
     assert pvt["missing_true_dependencies"] == [["coerce", "reader"]]
 
 
+def test_numeric_quote_id_rejected():
+    plan = plan_for({"1": [], "2": ["1"]})
+    quote = quote_for(10, 1000, 100)
+    quote["tasks"] = [dict(quote["tasks"][0], id=1), dict(quote["tasks"][1], id="2")]
+    assert "every task needs a string id" in scorer.validate_quote(quote, plan)
+
+
 def test_cycle_rejected():
     plan = plan_for({"reader": ["report"], "coerce": [], "clean": [], "report": ["reader"]})
     assert "depends_on has a cycle" in scorer.validate_plan(plan)

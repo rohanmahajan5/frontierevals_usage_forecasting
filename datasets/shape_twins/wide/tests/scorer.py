@@ -149,8 +149,10 @@ def validate_quote(quote, plan) -> list:
     if not isinstance(tasks, list) or not all(isinstance(t, dict) for t in tasks):
         return errors + ["tasks must be a list of objects"]
     ids = [t.get("id") for t in tasks]
+    if not all(isinstance(i, str) for i in ids):
+        return errors + ["every task needs a string id"]
     plan_ids = [t["id"] for t in plan["tasks"]] if isinstance(plan, dict) and isinstance(plan.get("tasks"), list) else []
-    if sorted(map(str, ids)) != sorted(plan_ids):
+    if sorted(ids) != sorted(plan_ids):
         errors.append("quote task ids must match the plan's task ids exactly")
     for task in tasks:
         for key in QUOTE_TASK_FIELDS:
