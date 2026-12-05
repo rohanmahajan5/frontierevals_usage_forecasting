@@ -3,6 +3,7 @@ import asyncio
 import fnmatch
 import os
 import re
+import signal
 import sys
 import time
 from pathlib import Path
@@ -16,6 +17,14 @@ MEASURED_TOOLS = ("bash", "run_visible_tests")
 
 class ToolError(Exception):
     pass
+
+
+def _kill_group(proc):
+    """Kill the shell and everything it started (including backgrounded commands)."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 class RepoTools:
@@ -107,14 +116,20 @@ class RepoTools:
         start = time.monotonic()
         proc = await asyncio.create_subprocess_shell(
             cmd, cwd=str(self.repo), env=env,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            start_new_session=True)
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=self.real_timeout)
             code = proc.returncode
         except asyncio.TimeoutError:
-            proc.kill()
+            _kill_group(proc)
             await proc.wait()
             out, code = b"[killed: real timeout]", -9
+        except asyncio.CancelledError:
+            _kill_group(proc)
+            raise
+        finally:
+            _kill_group(proc)
         real_s = time.monotonic() - start
         text = out.decode(errors="replace")
         return self._truncate(f"exit code: {code}\n{text}"), real_s
