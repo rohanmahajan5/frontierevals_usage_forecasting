@@ -91,6 +91,7 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
    "finish_s": 400.2}
   ```
 - `transcript/<agent>.json`: full message log per agent.
+- `actuals_override.json` (optional, only for non-harness runs): `{"input_tokens": 0, "output_tokens": 0, "makespan_s": 900, "source": "..."}`. The scorer uses it only if `ledger.jsonl` is absent and records `source` in the scorecard.
 
 ## Verifier (tests/test.sh)
 
