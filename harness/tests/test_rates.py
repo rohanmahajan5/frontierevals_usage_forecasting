@@ -49,3 +49,10 @@ def test_model_rate_cards_cite_sources_and_override_default():
         card = rate_card_for(cfg, model)
         assert card["DECODE_TPS"] == entry["DECODE_TPS"] and card["CHEAP_TOOL_S"] == default["CHEAP_TOOL_S"]
         assert prompt_values(cfg, model)["DECODE_TPS"] == f"{entry['DECODE_TPS']:g}"
+
+
+def test_unresolved_rate_keeps_default():
+    cfg = load_config()
+    cfg["model_rate_cards"] = {"m": {"PREFILL_TPS": None, "DECODE_TPS": 99.0, "CALL_OVERHEAD_S": 0.2, "source": "measured"}}
+    card = rate_card_for(cfg, "m")
+    assert card["PREFILL_TPS"] == float(cfg["rate_card"]["PREFILL_TPS"]) and card["DECODE_TPS"] == 99.0
