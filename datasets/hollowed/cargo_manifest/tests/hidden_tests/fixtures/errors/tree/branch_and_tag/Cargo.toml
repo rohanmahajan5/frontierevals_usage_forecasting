@@ -1,0 +1,5 @@
+[package]
+name = "branch_and_tag"
+version = "0.1.0"
+[dependencies]
+x = { git = "https://a/b", branch = "a", tag = "b" }

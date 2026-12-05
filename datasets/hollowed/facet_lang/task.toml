@@ -1,0 +1,41 @@
+# Harbor/Valkyrie task.toml template for Quote-and-Deliver tasks.
+# See docs/platform_notes.md for why each field is set this way.
+
+[task]
+# Lowercase <org>/<task>; must be unique and stable (dataset.toml pins tasks by this name).
+# `valk run start --task-ids` takes the task folder name (e.g. diamond), not this name.
+name = "quote-and-deliver/hollowed-facet"
+description = "Quote-and-Deliver hollowed task hollowed-facet"
+
+[metadata]
+dataset = "hollowed"
+shape = "hollowed"            # wide | chain | diamond | hollowed
+config = "tests/qd_config.json"
+
+[environment]
+# The image is built from environment/Dockerfile (template: builder/templates/Dockerfile), which
+# copies environment/workdir/ to /app. `valk dataset push` stores only task.toml, instruction.md,
+# environment/, tests/ and solution/, so a top-level workdir/ is dropped. No docker_image here.
+# tests/ is uploaded to /tests only at grading time; solution/ never.
+workdir = "/app"
+cpus = 2
+memory_mb = 4096
+
+[environment.healthcheck]
+# Test tools for run_visible_tests() and the hidden suite (also baked into the image).
+command = "python3 -m pip install -q pytest==9.2.0"
+
+[agent]
+# Real wall-clock generation limit (setup/install/grading excluded). Simulated limit is MAX_SIM_MINUTES.
+timeout_sec = 3600
+# Public egress so the harness reaches the Modal Model API. Hosted-only alternative:
+#   network_mode = "allowlist"
+#   allowed_hosts = ["*.modal.direct"]
+# (local Docker sandboxes refuse allowlists).
+network_mode = "public"
+
+[verifier]
+# Runs /tests/test.sh in the same sandbox after the agent. test.sh must write
+# /logs/verifier/reward.json ({"reward": <tests_pass_fraction>}) and
+# /logs/verifier/scorecard.json (saved as the verifier_output artifact).
+timeout_sec = 600

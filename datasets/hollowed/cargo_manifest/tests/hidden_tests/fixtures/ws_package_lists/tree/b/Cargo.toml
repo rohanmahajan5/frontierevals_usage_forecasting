@@ -1,0 +1,4 @@
+[package]
+name = "b"
+version.workspace = true
+license.workspace = true

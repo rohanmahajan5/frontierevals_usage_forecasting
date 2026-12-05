@@ -1,0 +1,104 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "bad_cfg/Cargo.toml": {
+   "error": "failed to parse `cfg(unix` as a cfg expression: invalid target specifier: unexpected `(` character, cfg expressions must start with `cfg(`"
+  },
+  "bad_cfg_empty/Cargo.toml": {
+   "error": "failed to parse `` as a cfg expression: expected start of a cfg expression, but cfg expression ended"
+  },
+  "bad_cfg_not_two/Cargo.toml": {
+   "error": "failed to parse `not(a,b)` as a cfg expression: expected `)`, found `,`"
+  },
+  "bad_cfg_trailing/Cargo.toml": {
+   "error": "failed to parse `cfg(unix) ` as a cfg expression: invalid target specifier: unexpected `(` character, cfg expressions must start with `cfg(`"
+  },
+  "bad_dep_name/Cargo.toml": {
+   "error": "|               ^^^^^"
+  },
+  "bad_name/Cargo.toml": {
+   "error": "|        ^^^^^^^^^^"
+  },
+  "bad_req_four_parts/Cargo.toml": {
+   "error": "expected comma after patch version number, found '.'"
+  },
+  "bad_req_leading_zero/Cargo.toml": {
+   "error": "invalid leading zero in major version number"
+  },
+  "bad_req_op/Cargo.toml": {
+   "error": "unexpected character 'v' while parsing major version number"
+  },
+  "bad_req_pre_zero/Cargo.toml": {
+   "error": "invalid leading zero in pre-release identifier"
+  },
+  "bad_req_star_comma/Cargo.toml": {
+   "error": "wildcard req (*) must be the only comparator in the version req"
+  },
+  "bad_req_trailing_comma/Cargo.toml": {
+   "error": "unexpected end of input while parsing major version number"
+  },
+  "bad_req_type/Cargo.toml": {
+   "error": "|     ^"
+  },
+  "bad_req_wild/Cargo.toml": {
+   "error": "unexpected character after wildcard in version req"
+  },
+  "bad_rust_version/Cargo.toml": {
+   "error": "|                ^^^^^"
+  },
+  "bad_toml/Cargo.toml": {
+   "error": "|         ^"
+  },
+  "bad_triple/Cargo.toml": {
+   "error": "failed to parse `a/b` as a cfg expression: invalid target specifier: unexpected character / in target name"
+  },
+  "bad_version/Cargo.toml": {
+   "error": "|           ^^^^^"
+  },
+  "bad_version_zero/Cargo.toml": {
+   "error": "|           ^^^^^^^^"
+  },
+  "branch_and_tag/Cargo.toml": {
+   "error": "dependency (x) specification is ambiguous. Only one of `branch`, `tag` or `rev` is allowed."
+  },
+  "dev_optional/Cargo.toml": {
+   "error": "dev-dependencies are not allowed to be optional: `x`"
+  },
+  "empty_req/Cargo.toml": {
+   "error": "unexpected end of input while parsing major version number"
+  },
+  "features_string/Cargo.toml": {
+   "error": "|     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+  },
+  "git_and_path/Cargo.toml": {
+   "error": "dependency (x) specification is ambiguous. Only one of `git` or `path` is allowed."
+  },
+  "git_bad_url/Cargo.toml": {
+   "error": "invalid url `git@github.com:x/y.git`: relative URL without a base; try using `ssh://git@github.com/x/y.git` instead"
+  },
+  "inherit_no_root/Cargo.toml": {
+   "error": "failed to find a workspace root"
+  },
+  "no_source/Cargo.toml": {
+   "error": "dependency (x) specified without providing a local path, Git repository, version, or workspace dependency to use"
+  },
+  "optional_not_bool/Cargo.toml": {
+   "error": "|     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+  },
+  "publish_true_no_version/Cargo.toml": {
+   "error": "`package.publish` requires `package.version` be specified"
+  },
+  "registry_and_index/Cargo.toml": {
+   "error": "dependency (x) specification is ambiguous. Only one of `registry` or `registry-index` is allowed."
+  },
+  "unknown_registry/Cargo.toml": {
+   "error": "registry index was not found in any configuration: `nope`"
+  },
+  "workspace_false/Cargo.toml": {
+   "error": "|     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+  },
+  "ws_dep_no_root/Cargo.toml": {
+   "error": "failed to find a workspace root"
+  }
+ }
+}

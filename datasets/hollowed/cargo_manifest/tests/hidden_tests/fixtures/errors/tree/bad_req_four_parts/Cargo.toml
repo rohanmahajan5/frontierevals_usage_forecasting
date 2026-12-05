@@ -1,0 +1,5 @@
+[package]
+name = "bad_req_four_parts"
+version = "0.1.0"
+[dependencies]
+x = "1.2.3.4"

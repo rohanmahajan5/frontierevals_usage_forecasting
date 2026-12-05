@@ -1,0 +1,5 @@
+[package]
+name = "bad_req_star_comma"
+version = "0.1.0"
+[dependencies]
+x = "*, 1"

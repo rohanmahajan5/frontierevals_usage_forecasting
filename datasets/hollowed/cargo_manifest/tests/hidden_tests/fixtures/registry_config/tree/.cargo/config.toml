@@ -1,0 +1,4 @@
+[registries.my-reg]
+index = "sparse+https://example.com/idx/"
+[registries.other]
+index = "https://EXAMPLE.com/Idx.git"

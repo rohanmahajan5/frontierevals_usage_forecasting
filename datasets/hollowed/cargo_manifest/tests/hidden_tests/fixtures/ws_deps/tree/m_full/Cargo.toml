@@ -1,0 +1,25 @@
+[package]
+name = "m_full"
+version = "0.1.0"
+[dependencies]
+plain.workspace = true
+feat = { workspace = true, features = ["f3", "f1"] }
+opt = { workspace = true, optional = true }
+opt_false = { workspace = true, optional = true }
+pth = { workspace = true }
+pth_only = { workspace = true }
+rn = { workspace = true }
+gt = { workspace = true }
+reg = { workspace = true }
+dfl = { workspace = true, default-features = false }
+dfl_false = { workspace = true, default-features = true }
+xu = { workspace = true }
+[dev-dependencies]
+plain.workspace = true
+feat = { workspace = true, features = ["d"] }
+[build-dependencies]
+feat = { workspace = true, features = ["z"] }
+[target.'cfg(windows)'.dependencies]
+opt = { workspace = true, features = ["w"] }
+[target.'cfg(unix)'.dev-dependencies]
+rn = { workspace = true }

@@ -1,0 +1,5 @@
+[package]
+name = "registry_and_index"
+version = "0.1.0"
+[dependencies]
+x = { version = "1", registry = "crates-io", registry-index = "https://b/" }

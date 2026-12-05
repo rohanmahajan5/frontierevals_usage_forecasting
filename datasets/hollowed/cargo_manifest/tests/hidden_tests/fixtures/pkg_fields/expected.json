@@ -1,0 +1,408 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "all_fields/Cargo.toml": {
+   "package": {
+    "name": "all_fields",
+    "version": "0.1.0",
+    "license": "MIT OR Apache-2.0",
+    "license_file": "LIC",
+    "description": "d",
+    "source": null,
+    "dependencies": [],
+    "features": {
+     "a": [
+      "b"
+     ],
+     "b": []
+    },
+    "manifest_path": "all_fields/Cargo.toml",
+    "metadata": {
+     "docs": {
+      "x": [
+       1,
+       2
+      ]
+     },
+     "y": {
+      "z": "q"
+     }
+    },
+    "publish": [
+     "a",
+     "b"
+    ],
+    "authors": [],
+    "categories": [
+     "c"
+    ],
+    "keywords": [
+     "a",
+     "b"
+    ],
+    "readme": "docs/R.md",
+    "repository": "https://r",
+    "homepage": "https://h",
+    "documentation": "https://d",
+    "edition": "2018",
+    "links": "foo",
+    "default_run": "all_fields",
+    "rust_version": "1.70.0"
+   },
+   "workspace_root": "all_fields/Cargo.toml"
+  },
+  "edition2024/Cargo.toml": {
+   "package": {
+    "name": "edition2024",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "edition2024/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2024",
+    "links": null,
+    "default_run": null,
+    "rust_version": "1.85"
+   },
+   "workspace_root": "edition2024/Cargo.toml"
+  },
+  "metadata_empty/Cargo.toml": {
+   "package": {
+    "name": "metadata_empty",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "metadata_empty/Cargo.toml",
+    "metadata": {},
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "metadata_empty/Cargo.toml"
+  },
+  "nover/Cargo.toml": {
+   "package": {
+    "name": "nover",
+    "version": "0.0.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "nover/Cargo.toml",
+    "metadata": null,
+    "publish": [],
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "nover/Cargo.toml"
+  },
+  "nover_publish_false/Cargo.toml": {
+   "package": {
+    "name": "nover_publish_false",
+    "version": "0.0.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "nover_publish_false/Cargo.toml",
+    "metadata": null,
+    "publish": [],
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "nover_publish_false/Cargo.toml"
+  },
+  "publish_false/Cargo.toml": {
+   "package": {
+    "name": "publish_false",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "publish_false/Cargo.toml",
+    "metadata": null,
+    "publish": [],
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "publish_false/Cargo.toml"
+  },
+  "publish_true/Cargo.toml": {
+   "package": {
+    "name": "publish_true",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "publish_true/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "publish_true/Cargo.toml"
+  },
+  "readme_bare/Cargo.toml": {
+   "package": {
+    "name": "readme_bare",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "readme_bare/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": "README",
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "readme_bare/Cargo.toml"
+  },
+  "readme_false/Cargo.toml": {
+   "package": {
+    "name": "readme_false",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "readme_false/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "readme_false/Cargo.toml"
+  },
+  "readme_md/Cargo.toml": {
+   "package": {
+    "name": "readme_md",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "readme_md/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": "README.md",
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "readme_md/Cargo.toml"
+  },
+  "readme_path/Cargo.toml": {
+   "package": {
+    "name": "readme_path",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": "./LIC",
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "readme_path/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": "./sub/../docs/R.md",
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "readme_path/Cargo.toml"
+  },
+  "readme_true/Cargo.toml": {
+   "package": {
+    "name": "readme_true",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "readme_true/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": "README.md",
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "readme_true/Cargo.toml"
+  },
+  "readme_txt/Cargo.toml": {
+   "package": {
+    "name": "readme_txt",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "readme_txt/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": "README.txt",
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "readme_txt/Cargo.toml"
+  },
+  "utf8/Cargo.toml": {
+   "package": {
+    "name": "utf8",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": "café ☃",
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "utf8/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [
+     "Jürgen"
+    ],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "utf8/Cargo.toml"
+  }
+ }
+}

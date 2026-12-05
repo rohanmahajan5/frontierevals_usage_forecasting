@@ -1,0 +1,55 @@
+{
+  "per_file": {
+    "test_cli.py": {
+      "oracle": 6,
+      "oracle_passed": 6,
+      "fail_to_pass": 6,
+      "pass_to_pass": 0
+    },
+    "test_fixtures.py": {
+      "oracle": 100,
+      "oracle_passed": 100,
+      "fail_to_pass": 100,
+      "pass_to_pass": 0
+    },
+    "test_units.py": {
+      "oracle": 45,
+      "oracle_passed": 45,
+      "fail_to_pass": 45,
+      "pass_to_pass": 0
+    }
+  },
+  "oracle_passed": 151,
+  "fail_to_pass": 151,
+  "pass_to_pass": 0,
+  "oracle_seconds": 1.5996382159996756,
+  "oracle_offline": true,
+  "visible_smoke_passes": {
+    "start": false,
+    "oracle": true
+  },
+  "source": {
+    "name": "cargo-manifest",
+    "version": "0.1.0",
+    "repo": "https://github.com/typesafe-docs/cargo-manifest.git",
+    "ref": "d5d3ad4720e80d161cbff556f68179ac275b73b4",
+    "commit": "d5d3ad4720e80d161cbff556f68179ac275b73b4",
+    "license": "MIT",
+    "first_release": "2026-10-07 (repository created; not on PyPI)",
+    "release_date": "2026-10-07",
+    "pypi": "(not on PyPI)",
+    "package": "cargo_manifest",
+    "task_name": "hollowed-cargo-manifest",
+    "package_loc": 999,
+    "package_files": 10,
+    "tests": 151,
+    "test_files": 3,
+    "test_seconds": 1.6,
+    "fail_to_pass": 151,
+    "pass_to_pass": 0,
+    "excluded_tests": {
+      "test_oracle.py": "fails or skips on the original code in the test image (e.g. `hidden_tests.test_oracle::test_fixtures_still_match_live_cargo`)"
+    },
+    "notes": []
+  }
+}

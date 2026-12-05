@@ -1,0 +1,69 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "crates/deep/m2/Cargo.toml": {
+   "package": {
+    "name": "m2",
+    "version": "1.2.3-rc.1+b",
+    "license": "MIT",
+    "license_file": "../../../LICENSE.txt",
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "crates/deep/m2/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [
+     "own"
+    ],
+    "categories": [],
+    "keywords": [],
+    "readme": "../../../README.md",
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  },
+  "m/Cargo.toml": {
+   "package": {
+    "name": "m",
+    "version": "1.2.3-rc.1+b",
+    "license": "MIT",
+    "license_file": "../LICENSE.txt",
+    "description": "wsdesc",
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "m/Cargo.toml",
+    "metadata": null,
+    "publish": [],
+    "authors": [
+     "A <a@x.y>",
+     "B"
+    ],
+    "categories": [
+     "c1"
+    ],
+    "keywords": [
+     "k1",
+     "k2"
+    ],
+    "readme": "../README.md",
+    "repository": "https://repo",
+    "homepage": "https://home",
+    "documentation": "https://docs",
+    "edition": "2021",
+    "links": null,
+    "default_run": null,
+    "rust_version": "1.70"
+   },
+   "workspace_root": "Cargo.toml"
+  }
+ }
+}

@@ -1,0 +1,5 @@
+[package]
+name = "bad_cfg_not_two"
+version = "0.1.0"
+[target.'cfg(not(a,b))'.dependencies]
+x = "1"

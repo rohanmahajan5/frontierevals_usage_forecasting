@@ -1,0 +1,73 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "out/Cargo.toml": {
+   "package": {
+    "name": "out",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "out/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "out/Cargo.toml"
+  },
+  "ws/a/Cargo.toml": {
+   "package": {
+    "name": "a",
+    "version": "0.1.0",
+    "license": "MIT",
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [
+     {
+      "name": "out",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "out"
+     }
+    ],
+    "features": {},
+    "manifest_path": "ws/a/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "ws/Cargo.toml"
+  }
+ }
+}

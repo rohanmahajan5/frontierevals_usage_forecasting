@@ -1,0 +1,5 @@
+[package]
+name = "optional_not_bool"
+version = "0.1.0"
+[dependencies]
+x = { version = "1", optional = "yes" }

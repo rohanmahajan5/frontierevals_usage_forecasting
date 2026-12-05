@@ -1,0 +1,8 @@
+[package]
+name = "m_df_f"
+version = "0.1.0"
+[dependencies]
+xu = { workspace = true, default-features = false }
+xt = { workspace = true, default-features = false }
+xf = { workspace = true, default-features = false }
+dfl_us_false = { workspace = true, default-features = false }

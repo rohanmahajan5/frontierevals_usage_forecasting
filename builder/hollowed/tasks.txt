@@ -1,0 +1,5 @@
+# One build per line: <pypi-name>==<version> [--tests-from <git url | sdist url>]
+toon-format==1.2.0
+facet-lang==0.0.2
+cargo-manifest==0.1.0 --tests-from https://github.com/typesafe-docs/cargo-manifest.git
+goya-lang==0.1.0 --tests-from https://github.com/alizamani1616/goya.git

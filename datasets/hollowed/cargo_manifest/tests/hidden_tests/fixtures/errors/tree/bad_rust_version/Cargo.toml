@@ -1,0 +1,4 @@
+[package]
+name = "bad_rust_version"
+version = "0.1.0"
+rust-version = "1.x"

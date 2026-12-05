@@ -1,0 +1,6 @@
+[workspace]
+members = ["a", "b", "c"]
+[workspace.package]
+version = "2.0.0"
+publish = ["my-reg"]
+license = "Apache-2.0"

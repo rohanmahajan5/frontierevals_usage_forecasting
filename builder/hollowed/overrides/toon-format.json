@@ -1,0 +1,8 @@
+{
+  "task_name": "hollowed-toon",
+  "extra_files": {
+    "repo": "https://github.com/toon-format/spec.git",
+    "ref": "v4.4.0",
+    "files": {"SPEC.md": "docs/SPEC.md", "LICENSE": "docs/SPEC-LICENSE"}
+  }
+}

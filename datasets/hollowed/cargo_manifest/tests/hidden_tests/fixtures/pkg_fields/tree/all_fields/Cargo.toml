@@ -1,0 +1,28 @@
+[package]
+name = "all_fields"
+version = "0.1.0"
+edition = "2018"
+rust-version = "1.70.0"
+license = "MIT OR Apache-2.0"
+license-file = "LIC"
+readme = "docs/R.md"
+publish = ["a", "b"]
+links = "foo"
+default-run = "all_fields"
+authors = []
+description = "d"
+repository = "https://r"
+homepage = "https://h"
+documentation = "https://d"
+keywords = ["a", "b"]
+categories = ["c"]
+[package.metadata.docs]
+x = [1, 2]
+[package.metadata]
+y = { z = "q" }
+[features]
+b = []
+a = ["b"]
+[[bin]]
+name = "all_fields"
+path = "src/lib.rs"

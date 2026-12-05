@@ -1,0 +1,71 @@
+{
+  "per_file": {
+    "test_canon_core.py": {
+      "oracle": 3,
+      "oracle_passed": 3,
+      "fail_to_pass": 3,
+      "pass_to_pass": 0
+    },
+    "test_deterministic_lenses.py": {
+      "oracle": 2,
+      "oracle_passed": 2,
+      "fail_to_pass": 2,
+      "pass_to_pass": 0
+    },
+    "test_e2e_examples.py": {
+      "oracle": 1,
+      "oracle_passed": 1,
+      "fail_to_pass": 1,
+      "pass_to_pass": 0
+    },
+    "test_smoke.py": {
+      "oracle": 1,
+      "oracle_passed": 1,
+      "fail_to_pass": 1,
+      "pass_to_pass": 0
+    },
+    "test_spec_errors.py": {
+      "oracle": 4,
+      "oracle_passed": 4,
+      "fail_to_pass": 4,
+      "pass_to_pass": 0
+    }
+  },
+  "oracle_passed": 11,
+  "fail_to_pass": 11,
+  "pass_to_pass": 0,
+  "oracle_seconds": 2.2295211410000775,
+  "oracle_offline": true,
+  "visible_smoke_passes": {
+    "start": false,
+    "oracle": true
+  },
+  "source": {
+    "name": "facet-lang",
+    "version": "0.0.2",
+    "repo": "https://github.com/rokoss21/FACET.git",
+    "ref": "94bee33d1de2e40f1f60b1c896cd31ba6e6bf73c",
+    "commit": "94bee33d1de2e40f1f60b1c896cd31ba6e6bf73c",
+    "license": "MIT",
+    "first_release": "2025-09-13 (0.0.1 on PyPI)",
+    "release_date": "2025-09-13",
+    "pypi": "https://pypi.org/project/facet-lang/0.0.2/",
+    "package": "facet_lang",
+    "task_name": "hollowed-facet",
+    "package_loc": 1595,
+    "package_files": 16,
+    "tests": 11,
+    "test_files": 5,
+    "test_seconds": 2.2,
+    "fail_to_pass": 11,
+    "pass_to_pass": 0,
+    "excluded_tests": {
+      "test_architectural_fixes.py": "its tests return a result instead of asserting, so pytest passes them regardless",
+      "test_anchor_improvements.py": "pytest collects no tests from it",
+      "test_complex_no_import.py": "pytest collects no tests from it",
+      "test_empty_lines.py": "pytest collects no tests from it",
+      "test_fence_improvements.py": "pytest collects no tests from it"
+    },
+    "notes": []
+  }
+}

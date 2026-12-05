@@ -1,0 +1,18 @@
+[workspace]
+members = ["m_full", "m_df_u", "m_df_t", "m_df_f", "loc"]
+[workspace.dependencies]
+plain = "1.2"
+feat = { version = "1", features = ["f2", "f1"], default-features = false }
+opt = { version = "2" }
+opt_false = { version = "2", optional = false }
+pth = { path = "loc", version = "0.3" }
+pth_only = { path = "loc" }
+rn = { package = "realcrate", version = "4" }
+gt = { git = "https://github.com/a/b", branch = "dev" }
+reg = { version = "1", registry-index = "https://example.com/index" }
+dfl = { version = "1", default-features = true }
+dfl_false = { version = "1", default-features = false }
+dfl_us_false = { version = "1", default_features = false }
+xu = { version = "1" }
+xt = { version = "1", default-features = true }
+xf = { version = "1", default-features = false }

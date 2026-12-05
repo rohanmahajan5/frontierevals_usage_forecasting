@@ -1,0 +1,5 @@
+[package]
+name = "bad_req_op"
+version = "0.1.0"
+[dependencies]
+x = "v1.2"

@@ -1,0 +1,49 @@
+[package]
+name = "targets"
+version = "0.1.0"
+[target."cfg(unix)".dependencies]
+x00 = "1"
+[target."cfg( unix )".dependencies]
+x01 = "1"
+[target."cfg(not(unix))".dependencies]
+x02 = "1"
+[target."cfg(not( unix ))".dependencies]
+x03 = "1"
+[target."cfg(all())".dependencies]
+x04 = "1"
+[target."cfg(any())".dependencies]
+x05 = "1"
+[target."cfg(any(unix,windows,))".dependencies]
+x06 = "1"
+[target."cfg(target_os=\"linux\")".dependencies]
+x07 = "1"
+[target."cfg(target_os= \"linux\" )".dependencies]
+x08 = "1"
+[target."cfg(r#unix)".dependencies]
+x09 = "1"
+[target."cfg(all(unix,not(target_os=\"macos\")))".dependencies]
+x10 = "1"
+[target."x86_64-unknown-linux-gnu".dependencies]
+x11 = "1"
+[target."wasm32-unknown-unknown".dependencies]
+x12 = "1"
+[target."cfg(target_feature=\"a\\\\b\")".dependencies]
+x13 = "1"
+[target."cfg(key=\"\u00e9\")".dependencies]
+x14 = "1"
+[target."cfg(true)".dependencies]
+x15 = "1"
+[target."cfg(_x)".dependencies]
+x16 = "1"
+[target."cfg(all(a))".dependencies]
+x17 = "1"
+[target."cfg(r#type)".dependencies]
+x18 = "1"
+[target."cfg(all(all(a, b), any(c, not(d))))".dependencies]
+x19 = "1"
+[target."i686-pc-windows-gnu".dependencies]
+x20 = "1"
+[target."thumbv7em-none-eabihf".dependencies]
+x21 = "1"
+[target."a.b-c_d".dependencies]
+x22 = "1"
