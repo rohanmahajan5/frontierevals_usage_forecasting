@@ -1,0 +1,57 @@
+{
+  "units": {
+    "reader": {
+      "files": [
+        "tabkit/reader.py"
+      ],
+      "depends_on": [],
+      "tests": [
+        "test_reader.py"
+      ]
+    },
+    "coerce": {
+      "files": [
+        "tabkit/coerce.py"
+      ],
+      "depends_on": [
+        "reader"
+      ],
+      "tests": [
+        "test_coerce.py"
+      ]
+    },
+    "clean": {
+      "files": [
+        "tabkit/clean.py"
+      ],
+      "depends_on": [
+        "coerce"
+      ],
+      "tests": [
+        "test_clean.py"
+      ]
+    },
+    "report": {
+      "files": [
+        "tabkit/report.py"
+      ],
+      "depends_on": [
+        "clean"
+      ],
+      "tests": [
+        "test_report.py"
+      ]
+    }
+  },
+  "integration_tests": [
+    "test_integration.py"
+  ],
+  "derivation": "Fixed by the task spec: each unit's public API takes the upstream unit's type, and the oracle's relative imports match these edges exactly.",
+  "test_counts": {
+    "test_reader.py": 21,
+    "test_coerce.py": 66,
+    "test_clean.py": 13,
+    "test_report.py": 8,
+    "test_integration.py": 2
+  }
+}
