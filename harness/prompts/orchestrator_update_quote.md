@@ -1,0 +1,1 @@
+Update point ({{triggers}}). Your clock is t={{elapsed_minutes}} simulated minutes; so far {{input_tokens_so_far}} input tokens and {{output_tokens_so_far}} output tokens. You may call `update_quote` (same fields as `submit_quote`) before any other tool; if you don't, your quote in force stands.

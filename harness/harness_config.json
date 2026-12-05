@@ -1,0 +1,119 @@
+{
+  "_comment": "Harness-only settings. tool_time_class: zero = 0 s, cheap = CHEAP_TOOL_S, measured = real run time capped at TOOL_TIME_CAP_S (CHEAP_TOOL_S if not run), jump = clock moves to a subagent finish time; _default applies to any other tool name. triggers: update points in Execute (see qd_harness/triggers/), all disabled by default; when one fires, the orchestrator's next turn also gets update_quote_tools.",
+  "phase_tools": {
+    "plan": [
+      "list_dir",
+      "read_file",
+      "grep",
+      "submit_plan"
+    ],
+    "quote": [
+      "submit_quote"
+    ],
+    "execute": [
+      "spawn_subagent",
+      "wait",
+      "list_dir",
+      "read_file",
+      "grep",
+      "run_visible_tests",
+      "finish"
+    ],
+    "subagent": [
+      "list_dir",
+      "read_file",
+      "grep",
+      "write_file",
+      "edit",
+      "bash",
+      "done"
+    ]
+  },
+  "tool_time_class": {
+    "_default": "cheap",
+    "list_dir": "cheap",
+    "read_file": "cheap",
+    "grep": "cheap",
+    "write_file": "cheap",
+    "edit": "cheap",
+    "bash": "measured",
+    "run_visible_tests": "measured",
+    "spawn_subagent": "zero",
+    "submit_quote": "zero",
+    "done": "zero",
+    "wait": "jump",
+    "finish": "jump",
+    "update_quote": "zero",
+    "submit_plan": "zero"
+  },
+  "plan_attempts": 2,
+  "quote_attempts": 2,
+  "execute_nudges": 1,
+  "triggers": {
+    "on_subagent_return": {
+      "enabled": false
+    },
+    "every_n_sim_minutes": {
+      "enabled": false,
+      "minutes": 5
+    }
+  },
+  "update_quote_tools": [
+    "update_quote"
+  ],
+  "task_id_pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+  "tool_real_timeout_s": 600,
+  "max_tool_output_chars": 20000,
+  "repo_skip_dirs": [
+    ".git",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    "node_modules",
+    ".venv"
+  ],
+  "visible_tests": {
+    "dir": "tests_visible",
+    "command": "{python} -m pytest -q tests_visible"
+  },
+  "model_request": {
+    "timeout_s": 600,
+    "retries": 4,
+    "backoff_initial_s": 2,
+    "backoff_factor": 2,
+    "max_tokens": null,
+    "temperature": null
+  },
+  "providers": {
+    "modal": {
+      "url_env": [
+        "MODAL_MODEL_API_URL",
+        "MODAL_BASE_URL"
+      ],
+      "key_env": [
+        "MODAL_MODEL_KEY"
+      ],
+      "token_pair_env": [
+        "MODAL_PROXY_TOKEN_ID",
+        "MODAL_PROXY_TOKEN_SECRET"
+      ],
+      "api_path": "/v1",
+      "affinity_header": "Modal-Routing-Affinity-Key"
+    },
+    "openai": {
+      "url_env": [
+        "QD_BASE_URL",
+        "OPENAI_BASE_URL"
+      ],
+      "key_env": [
+        "QD_API_KEY",
+        "OPENAI_API_KEY"
+      ]
+    }
+  },
+  "scripted_usage": {
+    "prompt_tokens": 5000,
+    "completion_tokens": 50,
+    "cached_tokens": 0
+  }
+}
