@@ -1,0 +1,48 @@
+# Valkyrie agent contract for the Quote-and-Deliver harness (see docs/platform_notes.md).
+# Upload from this directory: `valk agent upload harness` (name must stay "quote-and-deliver":
+# run_cmd uses the bundle path /bundle/<name>/).
+name: quote-and-deliver
+
+install_cmd: >-
+  if [ -f requirements.txt ]; then python3 -m pip install -q -r requirements.txt
+  || python3 -m pip install -q --break-system-packages -r requirements.txt; fi
+
+run_cmd: >-
+  mkdir -p /tmp/qd_artifacts &&
+  QD_ARTIFACTS_DIR=/tmp/qd_artifacts
+  python3 /bundle/quote-and-deliver/run_agent.py
+  --problem-statement "{problem_statement_path}"
+  --model "{model}"
+  --artifacts-dir /tmp/qd_artifacts
+
+defaults:
+  model:
+    type: str
+    required: true
+    description: Model name passed to the OpenAI-compatible endpoint (Modal Model API).
+
+# One JSON secret holding both keys, e.g.
+#   valk secret set modal-model-api '{"OPENAI_API_KEY": "wk-...ws-...", "OPENAI_BASE_URL": "https://.../v1"}'
+# OPENAI_BASE_URL must come from a secret, otherwise a project model gateway rewrites it.
+secrets:
+  OPENAI_API_KEY: modal-model-api
+  OPENAI_BASE_URL: modal-model-api
+
+install_egress: "*"
+
+# Whole artifacts dir (quote.json, ledger.jsonl, exec_dag.json, transcript/, actuals) -> agent_output.zip.
+final_output: /tmp/qd_artifacts
+
+# Individual copies for quick inspection. Optional so a crashed agent still gets graded (scorer
+# treats a missing quote as quote_valid=false). Scorecard is written by tests/test.sh to
+# /logs/verifier/scorecard.json and saved after grading under verifier_output/ (agent artifacts
+# are collected before grading, so it cannot be listed here).
+output_artifacts:
+  - {path: quote.json, source: /tmp/qd_artifacts/quote.json, required: false}
+  - {path: ledger.jsonl, source: /tmp/qd_artifacts/ledger.jsonl, required: false}
+  - {path: exec_dag.json, source: /tmp/qd_artifacts/exec_dag.json, required: false}
+  - {path: actuals_override.json, source: /tmp/qd_artifacts/actuals_override.json, required: false}
+
+provided:
+  entry_point: run_agent.py (written by the harness workstream)
+  artifacts_dir: /tmp/qd_artifacts ($QD_ARTIFACTS_DIR)
