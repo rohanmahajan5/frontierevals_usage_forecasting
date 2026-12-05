@@ -1,4 +1,4 @@
-"""Fires after a `wait` has returned results from subagents not returned before."""
+"""Fires after a `wait` has returned results from subagent runs (including respawns) not returned before."""
 from .base import Trigger
 
 
@@ -9,6 +9,6 @@ class OnSubagentReturn(Trigger):
         self.seen = 0
 
     def should_fire(self, state):
-        returned = len(state.returned_units)
+        returned = state.subagent_returns
         fire, self.seen = returned > self.seen, returned
         return fire

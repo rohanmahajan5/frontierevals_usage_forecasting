@@ -30,6 +30,9 @@ async def run(ctx, unit_ids):
     if pending:
         await asyncio.wait(pending)
     for s in subs:
+        if not s.returned:
+            s.returned = True
+            state.subagent_returns += 1
         if s.unit_id not in state.returned_units:
             state.returned_units.append(s.unit_id)
     target = max(s.finish_s for s in subs)

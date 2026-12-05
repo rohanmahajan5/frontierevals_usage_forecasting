@@ -27,6 +27,7 @@ class Subagent:
     summary: str = None
     finish_s: float = None
     files_written: list = field(default_factory=list)
+    returned: bool = False
 
 
 @dataclass
@@ -42,6 +43,7 @@ class EpisodeState:
     fixed_tool_seconds: float = None
     subagents: list = field(default_factory=list)
     returned_units: list = field(default_factory=list)
+    subagent_returns: int = 0
     quote: dict = None
     quote_error: str = None
     quote_seen_this_turn: bool = False
