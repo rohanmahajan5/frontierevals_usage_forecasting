@@ -1,0 +1,17 @@
+# Template for datasets/<dataset>/dataset.toml. Do not hand-edit digests:
+#   python3 builder/make_dataset_toml.py datasets/shape_twins
+# A dataset.toml with no [[tasks]] is rejected by Valkyrie, so this file is generated once task folders exist.
+
+[dataset]
+name = "quote-and-deliver/{{DATASET}}"
+version = "{{VERSION}}"
+description = "{{DESCRIPTION}}"
+keywords = ["quote-and-deliver", "forecasting", "multi-agent", "coding"]
+
+[[files]]
+path = "metric.py"
+
+# One entry per task folder, generated:
+# [[tasks]]
+# name = "quote-and-deliver/<task_id>"
+# digest = "sha256:..."
