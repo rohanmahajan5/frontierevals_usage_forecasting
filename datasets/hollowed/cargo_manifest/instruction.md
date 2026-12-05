@@ -1,8 +1,8 @@
 # Job: implement `cargo_manifest`
 
-This repository is `cargo-manifest`, a pure-Python reader for Rust `Cargo.toml` manifests that reports what `cargo metadata` would (workspaces, inheritance, dependency tables, target cfgs, version requirements). Its code has been removed; the documentation and
-other files remain. Implement the package `cargo_manifest/` at the repository
-root so that it behaves as the documentation describes.
+This repository is `cargo-manifest` 0.1.0: Pure-Python Cargo.toml reader that reports what cargo metadata --no-deps reports, without cargo. Its code has been
+removed; the documentation and other files remain. Implement the package `cargo_manifest/`
+at the repository root so that it behaves as the documentation describes.
 
 ## Public contract
 
@@ -116,6 +116,6 @@ def main(argv: Sequence[str] | None=None) -> int:
 
 ## Working in the repo
 
-- Python 3.12. No runtime dependencies (uses `tomllib`).
+- Python 3.12. Installed in the image: `pytest`.
 - `pytest tests_visible` runs a minimal smoke test (also available through
   `run_visible_tests()`). It does not check everything.

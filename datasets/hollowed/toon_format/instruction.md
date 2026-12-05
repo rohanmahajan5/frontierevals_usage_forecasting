@@ -1,8 +1,8 @@
 # Job: implement `toon_format`
 
-This repository is `toon-format`, a pure-Python implementation of TOON (Token-Oriented Object Notation, specification version 4.4, included as `docs/SPEC.md`), a compact line-oriented encoding of the JSON data model. Its code has been removed; the documentation and
-other files remain. Implement the package `toon_format/` at the repository
-root so that it behaves as the documentation describes.
+This repository is `toon-format` 1.2.0: Official Python implementation of TOON (Token-Oriented Object Notation), a compact, human-readable encoding of the JSON data model for LLM prompts. Its code has been
+removed; the documentation and other files remain. Implement the package `toon_format/`
+at the repository root so that it behaves as the documentation describes.
 
 ## Public contract
 
@@ -160,6 +160,6 @@ class ToonPydanticModel(BaseModel):
 
 ## Working in the repo
 
-- Python 3.12. No runtime dependencies, except `pydantic` for `toon_format.pydantic`.
+- Python 3.12. Installed in the image: `pytest`, `attrs`, `hypothesis`, `pydantic`, `typing-extensions`.
 - `pytest tests_visible` runs a minimal smoke test (also available through
   `run_visible_tests()`). It does not check everything.

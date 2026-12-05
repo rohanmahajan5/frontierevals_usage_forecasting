@@ -1,8 +1,8 @@
 # Job: implement `facet_lang`
 
-This repository is `facet-lang`, the reference parser and canonizer for FACET (Feature-Aware Contracted Extension for Text), a markup language for AI instructions that canonizes to JSON. The language is specified in `docs/FACET_LANGUAGE_SPEC.md`. Its code has been removed; the documentation and
-other files remain. Implement the package `facet_lang/` at the repository
-root so that it behaves as the documentation describes.
+This repository is `facet-lang` 0.0.2: FACET v1.1 (r3) parser/canonizer skeleton. Its code has been
+removed; the documentation and other files remain. Implement the package `facet_lang/`
+at the repository root so that it behaves as the documentation describes.
 
 ## Public contract
 
@@ -44,6 +44,6 @@ def shuffle(x: Any, *, seed: Any | None=None) -> Any:
 
 ## Working in the repo
 
-- Python 3.12. No runtime dependencies.
+- Python 3.12. Installed in the image: `pytest`.
 - `pytest tests_visible` runs a minimal smoke test (also available through
   `run_visible_tests()`). It does not check everything.

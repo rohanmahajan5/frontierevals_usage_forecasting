@@ -23,7 +23,7 @@ memory_mb = 4096
 
 [environment.healthcheck]
 # Test tools for run_visible_tests() and the hidden suite (also baked into the image).
-command = "python3 -m pip install -q pytest==9.2.0 hypothesis==6.168.5 pydantic==2.14.4 attrs==26.1.0"
+command = "python3 -m pip install -q pytest==9.2.0 attrs==26.1.0 hypothesis==6.170.29 pydantic==2.14.4 typing-extensions==4.16.0"
 
 [agent]
 # Real wall-clock generation limit (setup/install/grading excluded). Simulated limit is MAX_SIM_MINUTES.

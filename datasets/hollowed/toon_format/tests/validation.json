@@ -40,9 +40,32 @@
   "oracle_passed": 1320,
   "fail_to_pass": 1320,
   "pass_to_pass": 0,
-  "oracle_seconds": 7.8523289559998375,
+  "oracle_seconds": 5.924828540999897,
+  "oracle_offline": true,
   "visible_smoke_passes": {
     "start": false,
     "oracle": true
+  },
+  "source": {
+    "name": "toon-format",
+    "version": "1.2.0",
+    "repo": "https://github.com/toon-format/toon-python.git",
+    "ref": "v1.2.0",
+    "commit": "536a508d486847cb01ec1869cf21d1f7556b0db0",
+    "license": "MIT",
+    "first_release": "2025-11-01 (0.1.0 on PyPI)",
+    "release_date": "2026-10-18",
+    "pypi": "https://pypi.org/project/toon-format/1.2.0/",
+    "package": "toon_format",
+    "task_name": "hollowed-toon",
+    "package_loc": 1275,
+    "package_files": 7,
+    "tests": 1320,
+    "test_files": 6,
+    "test_seconds": 5.9,
+    "fail_to_pass": 1320,
+    "pass_to_pass": 0,
+    "excluded_tests": {},
+    "notes": []
   }
 }
