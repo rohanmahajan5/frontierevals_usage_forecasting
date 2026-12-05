@@ -207,19 +207,23 @@ def same_tree(a: Path, b: Path) -> bool:
 
 # ---------- checks ----------
 
+LICENSE_MARKERS = (("Permission is hereby granted", "MIT"), ("Apache License", "Apache-2.0"),
+                   ("Redistribution and use in source and binary forms", "BSD"),
+                   ("Permission to use, copy, modify, and/or distribute this software", "ISC"))
+
+
 def license_of(meta: dict | None, upstream: Path) -> str:
     info = (meta or {}).get("info", {})
     for text in [info.get("license_expression"), info.get("license") if len(info.get("license") or "") <= 100 else None] + [
             c.split("::")[-1].strip() for c in info.get("classifiers", []) if c.startswith("License ::")]:
         if text and permissive(text):
             return text.strip()
-    for path in license_files(upstream):
-        head = path.read_text(errors="ignore")[:2000]
-        for marker, name in (("Permission is hereby granted", "MIT"), ("Apache License", "Apache-2.0"),
-                             ("Redistribution and use in source and binary forms", "BSD")):
+    texts = [info.get("license") or ""] + [p.read_text(errors="ignore") for p in license_files(upstream)]
+    for head in (t[:2000] for t in texts):
+        for marker, name in LICENSE_MARKERS:
             if marker in head:
                 return name
-    raise Rejected("no MIT/BSD/Apache licence found in the metadata or licence file")
+    raise Rejected("no MIT/BSD/Apache/ISC licence found in the metadata or licence file")
 
 
 def permissive(text: str) -> bool:
