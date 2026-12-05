@@ -1,0 +1,5 @@
+[package]
+name = "m"
+version = "0.1.0"
+[dependencies]
+y = { workspace = true }

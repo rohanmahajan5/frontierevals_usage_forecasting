@@ -1,0 +1,5 @@
+[package]
+name = "bad_triple"
+version = "0.1.0"
+[target.'a/b'.dependencies]
+x = "1"

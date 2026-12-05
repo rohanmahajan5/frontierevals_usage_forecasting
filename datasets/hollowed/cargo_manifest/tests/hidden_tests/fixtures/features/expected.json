@@ -1,0 +1,148 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "Cargo.toml": {
+   "package": {
+    "name": "features",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [
+     {
+      "name": "v",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "w",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "x",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "y",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "z",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "bb",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": "build",
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "tt",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": true,
+      "features": [],
+      "target": "cfg(unix)",
+      "registry": null
+     }
+    ],
+    "features": {
+     "alpha": [
+      "zeta"
+     ],
+     "bb": [
+      "dep:bb"
+     ],
+     "default": [
+      "x"
+     ],
+     "tt": [
+      "dep:tt"
+     ],
+     "v": [
+      "dep:v"
+     ],
+     "vv": [
+      "v?/feat"
+     ],
+     "x": [
+      "dep:x"
+     ],
+     "yy": [
+      "dep:y"
+     ],
+     "z": [
+      "dep:w",
+      "x/foo",
+      "dep:z"
+     ],
+     "zeta": []
+    },
+    "manifest_path": "Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  }
+ }
+}

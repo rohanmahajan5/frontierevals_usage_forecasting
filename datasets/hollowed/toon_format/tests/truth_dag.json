@@ -110,5 +110,5 @@
     "test_roundtrip.py": 2,
     "test_spec_fixtures.py": 1128
   },
-  "derivation": "builder/hollowed/build.py (import_graph) on the original toon-format v1.2.0 package: one unit per source file; U depends on V if U's file imports V's module anywhere in its ast (relative imports and absolute imports of the package, including function-level and TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive is its closure. This is the library's own structure, recorded for reference: an agent may organise its implementation differently. Tests: the library's whole suite, listed under integration_tests (not mapped to files); test_counts are the oracle's per-file counts."
+  "derivation": "builder/hollowed/build.py (import_graph) on the original toon-format 1.2.0 package: one unit per source file; U depends on V if U's file imports V's module anywhere in its ast (relative imports and absolute imports of the package, including function-level and TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive is its closure. This is the library's own structure, recorded for reference: an agent may organise its implementation differently. Tests: the library's whole suite, listed under integration_tests (not mapped to files); test_counts are the oracle's per-file counts."
 }

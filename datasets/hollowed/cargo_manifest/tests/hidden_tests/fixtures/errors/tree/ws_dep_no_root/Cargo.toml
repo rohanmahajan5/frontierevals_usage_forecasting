@@ -1,0 +1,5 @@
+[package]
+name = "ws_dep_no_root"
+version = "0.1.0"
+[dependencies]
+x = { workspace = true }

@@ -1,0 +1,5 @@
+[package]
+name = "features_string"
+version = "0.1.0"
+[dependencies]
+x = { version = "1", features = "x" }

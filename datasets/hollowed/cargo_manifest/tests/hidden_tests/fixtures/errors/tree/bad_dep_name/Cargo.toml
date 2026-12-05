@@ -1,0 +1,5 @@
+[package]
+name = "bad_dep_name"
+version = "0.1.0"
+[dependencies."a.b"]
+version = "1"

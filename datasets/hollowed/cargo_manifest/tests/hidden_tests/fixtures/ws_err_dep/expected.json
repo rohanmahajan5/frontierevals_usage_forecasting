@@ -1,0 +1,8 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "m/Cargo.toml": {
+   "error": "`workspace.dependencies` was not defined"
+  }
+ }
+}

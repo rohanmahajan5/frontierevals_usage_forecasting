@@ -1,0 +1,328 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "Cargo.toml": {
+   "package": {
+    "name": "sources",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [
+     {
+      "name": "a",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": true,
+      "uses_default_features": false,
+      "features": [
+       "y",
+       "x",
+       "y"
+      ],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "cr",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": "https://github.com/rust-lang/crates.io-index"
+     },
+     {
+      "name": "df",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": false,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "df2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": false,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "g1",
+      "source": "git+https://github.com/x/y",
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "g2",
+      "source": "git+https://github.com/x/y.git?branch=main",
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "g3",
+      "source": "git+https://github.com/x/y?tag=v1",
+      "req": "^1.2",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "g4",
+      "source": "git+ssh://git@github.com/x/Y.git?rev=abc123",
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "g5",
+      "source": "git+https://github.com/x/y/?branch=feature/x y",
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "gg",
+      "source": "git+https://github.com/",
+      "req": "*",
+      "kind": null,
+      "rename": "g6",
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "loc",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "loc"
+     },
+     {
+      "name": "loc",
+      "source": null,
+      "req": "^0.2",
+      "kind": null,
+      "rename": "loc2",
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "loc"
+     },
+     {
+      "name": "pb",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "realname",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^2.3",
+      "kind": null,
+      "rename": "ren",
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "ri",
+      "source": "registry+https://example.com/index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": "https://example.com/index"
+     },
+     {
+      "name": "rs",
+      "source": "sparse+https://example.org/idx/",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": "sparse+https://example.org/idx/"
+     },
+     {
+      "name": "same",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": "same",
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "sub",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^3",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "other",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^3",
+      "kind": null,
+      "rename": "sub2",
+      "optional": true,
+      "uses_default_features": true,
+      "features": [
+       "a"
+      ],
+      "target": null,
+      "registry": null
+     },
+     {
+      "name": "up",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "loc"
+     },
+     {
+      "name": "z",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "req": "^1",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null
+     }
+    ],
+    "features": {
+     "a": [
+      "dep:a"
+     ],
+     "sub2": [
+      "dep:sub2"
+     ]
+    },
+    "manifest_path": "Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  },
+  "loc/Cargo.toml": {
+   "package": {
+    "name": "loc",
+    "version": "0.2.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "loc/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "loc/Cargo.toml"
+  }
+ }
+}

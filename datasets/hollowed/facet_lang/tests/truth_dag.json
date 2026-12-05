@@ -1,0 +1,265 @@
+{
+  "units": {
+    "__init__": {
+      "files": [
+        "facet_lang/__init__.py"
+      ],
+      "depends_on": [
+        "canon",
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "anchors",
+        "ast",
+        "canon",
+        "errors",
+        "expr",
+        "imports",
+        "interpolator",
+        "lenses",
+        "lexer",
+        "limits",
+        "parser",
+        "tokens",
+        "typing_vars"
+      ],
+      "tests": []
+    },
+    "anchors": {
+      "files": [
+        "facet_lang/anchors.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "ast": {
+      "files": [
+        "facet_lang/ast.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "canon": {
+      "files": [
+        "facet_lang/canon.py"
+      ],
+      "depends_on": [
+        "anchors",
+        "ast",
+        "errors",
+        "expr",
+        "imports",
+        "interpolator",
+        "lenses",
+        "lexer",
+        "limits",
+        "parser",
+        "typing_vars"
+      ],
+      "depends_on_transitive": [
+        "anchors",
+        "ast",
+        "errors",
+        "expr",
+        "imports",
+        "interpolator",
+        "lenses",
+        "lexer",
+        "limits",
+        "parser",
+        "tokens",
+        "typing_vars"
+      ],
+      "tests": []
+    },
+    "cli": {
+      "files": [
+        "facet_lang/cli.py"
+      ],
+      "depends_on": [
+        "canon",
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "anchors",
+        "ast",
+        "canon",
+        "errors",
+        "expr",
+        "imports",
+        "interpolator",
+        "lenses",
+        "lexer",
+        "limits",
+        "parser",
+        "tokens",
+        "typing_vars"
+      ],
+      "tests": []
+    },
+    "errors": {
+      "files": [
+        "facet_lang/errors.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "expr": {
+      "files": [
+        "facet_lang/expr.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "imports": {
+      "files": [
+        "facet_lang/imports.py"
+      ],
+      "depends_on": [
+        "ast",
+        "errors",
+        "lexer",
+        "limits",
+        "parser"
+      ],
+      "depends_on_transitive": [
+        "ast",
+        "errors",
+        "lexer",
+        "limits",
+        "parser",
+        "tokens"
+      ],
+      "tests": []
+    },
+    "interpolator": {
+      "files": [
+        "facet_lang/interpolator.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "lenses": {
+      "files": [
+        "facet_lang/lenses.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "lexer": {
+      "files": [
+        "facet_lang/lexer.py"
+      ],
+      "depends_on": [
+        "errors",
+        "limits",
+        "tokens"
+      ],
+      "depends_on_transitive": [
+        "errors",
+        "limits",
+        "tokens"
+      ],
+      "tests": []
+    },
+    "limits": {
+      "files": [
+        "facet_lang/limits.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "parser": {
+      "files": [
+        "facet_lang/parser.py"
+      ],
+      "depends_on": [
+        "ast",
+        "errors",
+        "tokens"
+      ],
+      "depends_on_transitive": [
+        "ast",
+        "errors",
+        "tokens"
+      ],
+      "tests": []
+    },
+    "plugins": {
+      "files": [
+        "facet_lang/plugins.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "tokens": {
+      "files": [
+        "facet_lang/tokens.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "typing_vars": {
+      "files": [
+        "facet_lang/typing_vars.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    }
+  },
+  "integration_tests": [
+    "test_architectural_fixes.py",
+    "test_canon_core.py",
+    "test_deterministic_lenses.py",
+    "test_e2e_examples.py",
+    "test_smoke.py",
+    "test_spec_errors.py"
+  ],
+  "test_counts": {
+    "test_architectural_fixes.py": 5,
+    "test_canon_core.py": 3,
+    "test_deterministic_lenses.py": 2,
+    "test_e2e_examples.py": 1,
+    "test_smoke.py": 1,
+    "test_spec_errors.py": 4
+  },
+  "derivation": "builder/hollowed/build.py (import_graph) on the original facet-lang 0.0.2 package: one unit per source file; U depends on V if U's file imports V's module anywhere in its ast (relative imports and absolute imports of the package, including function-level and TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive is its closure. This is the library's own structure, recorded for reference: an agent may organise its implementation differently. Tests: the library's whole suite, listed under integration_tests (not mapped to files); test_counts are the oracle's per-file counts."
+}

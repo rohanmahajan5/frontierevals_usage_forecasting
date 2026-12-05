@@ -1,0 +1,9 @@
+[package]
+name = "root"
+version = "0.1.0"
+license.workspace = true
+[workspace]
+[workspace.package]
+license = "MIT"
+[dependencies]
+lib = { path = "lib" }

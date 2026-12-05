@@ -1,0 +1,8 @@
+[package]
+name = "m_df_u"
+version = "0.1.0"
+[dependencies]
+xu = { workspace = true }
+xt = { workspace = true }
+xf = { workspace = true }
+dfl_us_false = { workspace = true }

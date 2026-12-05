@@ -1,0 +1,30 @@
+[package]
+name = "sources"
+version = "0.1.0"
+[dependencies]
+z = "1"
+a = { version = "1", features = ["y", "x", "y"], optional = true, default-features = false }
+ren = { package = "realname", version = "2.3" }
+same = { package = "same", version = "1" }
+loc = { path = "loc" }
+loc2 = { path = "loc", package = "loc", version = "0.2" }
+up = { path = "../tree/loc/./" }
+g1 = { git = "https://github.com/x/y" }
+g2 = { git = "https://github.com/x/y.git", branch = "main" }
+g3 = { git = "https://github.com/x/y", tag = "v1", version = "1.2" }
+g4 = { git = "ssh://git@github.com/x/Y.git", rev = "abc123" }
+g5 = { git = "https://GitHub.com/x/y/", branch = "feature/x y" }
+g6 = { git = "https://github.com", package = "gg" }
+df = { version = "1", default_features = false }
+df2 = { version = "1", default-features = false, default_features = true }
+ri = { version = "1", registry-index = "https://Example.COM/index" }
+rs = { version = "1", registry-index = "sparse+https://example.org/idx/" }
+cr = { version = "1", registry = "crates-io" }
+pb = { version = "1", public = true }
+[dependencies.sub]
+version = "3"
+[dependencies.sub2]
+version = "3"
+package = "other"
+features = ["a"]
+optional = true

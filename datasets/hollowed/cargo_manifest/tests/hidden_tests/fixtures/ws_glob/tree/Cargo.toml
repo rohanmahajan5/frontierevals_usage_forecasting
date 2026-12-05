@@ -1,0 +1,5 @@
+[workspace]
+members = ["crates/*", "m?", "n[12]", "./dot", "trail/", ".hid*"]
+exclude = ["crates/skip*", "n2/nested"]
+[workspace.package]
+license = "MIT"

@@ -1,0 +1,4 @@
+[workspace]
+members = ["m"]
+[workspace.dependencies]
+opt = { version = "1", optional = true }

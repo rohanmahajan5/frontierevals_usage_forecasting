@@ -1,0 +1,19 @@
+[workspace]
+members = ["m", "crates/deep/m2"]
+[workspace.package]
+version = "1.2.3-rc.1+b"
+authors = ["A <a@x.y>", "B"]
+description = "wsdesc"
+documentation = "https://docs"
+edition = "2021"
+exclude = ["x"]
+homepage = "https://home"
+include = ["y"]
+keywords = ["k1", "k2"]
+categories = ["c1"]
+license = "MIT"
+license-file = "LICENSE.txt"
+publish = false
+readme = "README.md"
+repository = "https://repo"
+rust-version = "1.70"

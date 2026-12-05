@@ -1,0 +1,33 @@
+[package]
+name = "both"
+version = "0.1.0"
+[dependencies]
+z = "1"
+a = "1"
+[dev-dependencies]
+d1 = "1"
+[dev_dependencies]
+d2 = "1"
+[build-dependencies]
+b1 = "1"
+[build_dependencies]
+b2 = "1"
+[target.'cfg(unix)'.dependencies]
+t1 = "1"
+[target.'cfg(unix)'.dev-dependencies]
+t2 = "1"
+[target.'cfg(unix)'.build-dependencies]
+t3 = "1"
+[target.'cfg(unix)'.dev_dependencies]
+t4 = "1"
+[target.x86_64-pc-windows-msvc.dependencies]
+t5 = "1"
+[target.'cfg( all(unix, target_pointer_width = "32") )'.dependencies]
+t6 = "1"
+[target.'cfg(unix)'.dependencies.t7]
+version = "1"
+features = ["q"]
+[target.'cfg(windows)'.build_dependencies]
+t8 = "1"
+[target.aarch64-apple-darwin.dev_dependencies]
+t9 = "1"

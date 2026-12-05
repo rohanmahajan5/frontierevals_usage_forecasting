@@ -38,7 +38,7 @@ LIBRARIES = {
         "task_name": "hollowed-toon",
         "name": "toon-format",
         "version": "1.2.0",
-        "tag": "v1.2.0",
+        "ref": "v1.2.0",
         "repo": "https://github.com/toon-format/toon-python.git",
         "license": "MIT",
         "first_release": "2025-11-01 (0.1.0 on PyPI)",
@@ -55,21 +55,61 @@ LIBRARIES = {
         "extra_sources": {  # other repos whose files ship in the starting repo
             "spec": {
                 "repo": "https://github.com/toon-format/spec.git",
-                "tag": "v4.4.0",
+                "ref": "v4.4.0",
                 "files": {"SPEC.md": "docs/SPEC.md", "LICENSE": "docs/SPEC-LICENSE"},
             },
-        },
-        "public_api": {  # import path -> public names (signatures + docstrings go in instruction.md)
-            "toon_format": ["dumps", "dump", "loads", "load", "encode", "decode", "ToonDecodeError",
-                            "Delimiter", "__toon_spec__", "__version__"],
-            "toon_format.pydantic": ["ToonPydanticModel"],
         },
         "tests_dir": "tests",
         "test_support": ["__init__.py", "strategies.py", "fixtures"],
         "test_deps": ["pytest==9.2.0", "hypothesis==6.168.5", "pydantic==2.14.4", "attrs==26.1.0"],
-        "smoke_test": "toon_format/test_smoke.py",
         "notes": "Upstream `conftest.py` (Hypothesis profile) is not shipped: the shared "
         "verifier runs pytest with `--noconftest`.",
+    },
+    "facet_lang": {
+        "task_name": "hollowed-facet",
+        "name": "facet-lang",
+        "version": "0.0.2",
+        "ref": "94bee33d1de2e40f1f60b1c896cd31ba6e6bf73c",  # no tags upstream; = PyPI 0.0.2
+        "repo": "https://github.com/rokoss21/FACET.git",
+        "license": "MIT",
+        "first_release": "2025-09-13 (0.0.1 on PyPI)",
+        "release_date": "2025-09-13",
+        "pypi": "https://pypi.org/project/facet-lang/",
+        "summary": "`facet-lang`, the reference parser and canonizer for FACET (Feature-Aware "
+        "Contracted Extension for Text), a markup language for AI instructions that "
+        "canonizes to JSON. The language is specified in `docs/FACET_LANGUAGE_SPEC.md`.",
+        "runtime_note": "No runtime dependencies.",
+        "package_src": "facet-lang/facet_lang",
+        "package": "facet_lang",
+        "keep": {"README.md": "README.md", "LICENSE": "LICENSE", "FACET_LANGUAGE_SPEC.md": "docs/FACET_LANGUAGE_SPEC.md",
+                 "FACET_SPEC.md": "docs/FACET_SPEC.md", "facet-lang/README.md": "docs/facet-lang-README.md",
+                 "facet-lang/samples": "samples"},  # tests read samples/ relative to the repo root
+        "tests_dir": "facet-lang/tests",
+        "test_support": [],
+        "test_deps": ["pytest==9.2.0"],
+    },
+    "cargo_manifest": {
+        "task_name": "hollowed-cargo-manifest",
+        "name": "cargo-manifest",
+        "version": "0.1.0",
+        "ref": "d5d3ad4720e80d161cbff556f68179ac275b73b4",  # no tags or PyPI release upstream
+        "repo": "https://github.com/typesafe-docs/cargo-manifest.git",
+        "license": "MIT",
+        "first_release": "2026-10-07 (GitHub repository created; not on PyPI)",
+        "release_date": "2026-10-07",
+        "pypi": "(not published)",
+        "summary": "`cargo-manifest`, a pure-Python reader for Rust `Cargo.toml` manifests that "
+        "reports what `cargo metadata` would (workspaces, inheritance, dependency tables, "
+        "target cfgs, version requirements).",
+        "runtime_note": "No runtime dependencies (uses `tomllib`).",
+        "package_src": "src/cargo_manifest",
+        "package": "cargo_manifest",
+        "keep": {"README.md": "README.md", "LICENSE": "LICENSE"},
+        "tests_dir": "tests",
+        "test_support": ["conftest.py", "fixtures"],  # test_fixtures.py imports FIXTURES from conftest
+        "test_helpers": {"scripts/capture_fixtures.py": "capture_fixtures.py"},  # upstream conftest puts scripts/ on sys.path
+        "exclude_tests": {"test_oracle.py": "needs a Rust toolchain (cargo); upstream skips it without one"},
+        "test_deps": ["pytest==9.2.0"],
     },
 }
 
@@ -77,6 +117,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 TEMPLATES = HERE / "templates"
 DATASET = ROOT / "datasets" / "hollowed"
+BUILD_CACHE = HERE / ".cache"
 SHARED_VERIFIER = {  # repo file -> task file
     "scorer/test.sh": "tests/test.sh",
     "scorer/scorer.py": "tests/scorer.py",
@@ -91,7 +132,7 @@ REPO_DIR="${REPO_DIR:-/app}"
 cp -r "$(cd "$(dirname "$0")" && pwd)/files/." "$REPO_DIR/"
 """
 DERIVATION = (
-    "builder/hollowed/build.py (import_graph) on the original {name} {tag} package: one unit "
+    "builder/hollowed/build.py (import_graph) on the original {name} {version} package: one unit "
     "per source file; U depends on V if U's file imports V's module anywhere in its ast "
     "(relative imports and absolute imports of the package, including function-level and "
     "TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive "
@@ -102,9 +143,14 @@ DERIVATION = (
 
 # ---------- files ----------
 
-def clone(url: str, tag: str, dest: Path) -> Path:
+def clone(url: str, ref: str, dest: Path) -> Path:
+    """Shallow checkout of a tag or commit."""
     if not dest.exists():
-        subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", tag, url, str(dest)], check=True)
+        tmp = dest.with_name(dest.name + ".partial")
+        shutil.rmtree(tmp, ignore_errors=True)
+        for cmd in (["init", "-q"], ["fetch", "-q", "--depth", "1", url, ref], ["checkout", "-q", "FETCH_HEAD"]):
+            subprocess.run(["git", "-C", str(tmp), *cmd] if cmd[0] != "init" else ["git", "init", "-q", str(tmp)], check=True)
+        tmp.rename(dest)
     return dest
 
 
@@ -184,9 +230,45 @@ def is_public_member(node: ast.AST) -> bool:
     return isinstance(node, (ast.Assign, ast.AnnAssign))
 
 
-def public_contract(lib: dict, package_dir: Path) -> str:
+def public_api(lib: dict, package_dir: Path, test_paths: list[Path]) -> dict[str, list[str]]:
+    """Names the tests import from the package, plus the package's own exports."""
+    package, api = lib["package"], {}
+
+    def add(module: str, name: str) -> None:
+        if not (package_dir / Path(*module.split(".")[1:], name)).is_dir() and not (
+            package_dir / Path(*module.split(".")[1:], name + ".py")
+        ).exists():  # skip submodules accessed as attributes
+            api.setdefault(module, []).count(name) or api[module].append(name)
+
+    init = ast.parse((package_dir / "__init__.py").read_text())
+    for node in init.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            for name in ast.literal_eval(node.value):
+                add(package, name)
+        elif isinstance(node, ast.ImportFrom) and node.level == 1 and node.module:
+            for alias in node.names:
+                if not (alias.asname or alias.name).startswith("_"):
+                    add(package, alias.asname or alias.name)
+    for path in test_paths:
+        tree = ast.parse(path.read_text())
+        aliases = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] == package:
+                for alias in node.names:
+                    add(node.module, alias.name)
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.split(".")[0] == package:
+                        aliases[alias.asname or alias.name.split(".")[0]] = alias.asname and alias.name or package
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in aliases:
+                add(aliases[node.value.id], node.attr)
+    return {module: api[module] for module in sorted(api, key=lambda m: (m.count("."), m))}
+
+
+def public_contract(lib: dict, package_dir: Path, api: dict[str, list[str]]) -> str:
     blocks = []
-    for module, names in lib["public_api"].items():
+    for module, names in api.items():
         blocks.append(f"# {module}")
         for name in names:
             if name == "__version__":
@@ -251,8 +333,15 @@ def build_environment(task: Path, lib: dict, upstream: Path, extras: dict[str, P
         for src, dst in extra["files"].items():
             copy(extras[key] / src, workdir / dst)
     write(workdir / "conftest.py", "")  # puts the repo root on sys.path for pytest
-    copy(TEMPLATES / lib["smoke_test"], workdir / "tests_visible" / "test_smoke.py")
     assert not (workdir / lib["package"]).exists() and not list(workdir.rglob(".git"))
+
+
+def write_smoke_test(task: Path, api: dict[str, list[str]]) -> None:
+    """Visible smoke test: every public name is importable."""
+    lines = ['"""Smoke test: the public API is importable. Not the grading tests."""', "", ""]
+    for i, (module, names) in enumerate(api.items()):
+        lines += [f"def test_import_{i}():", f"    from {module} import {', '.join(names)}  # noqa: F401", "", ""]
+    write(task / "environment" / "workdir" / "tests_visible" / "test_smoke.py", "\n".join(lines).rstrip() + "\n")
 
 
 def build_solution(task: Path, lib: dict, upstream: Path) -> None:
@@ -265,7 +354,9 @@ def build_tests(task: Path, lib: dict, upstream: Path) -> list[str]:
     hidden = task / "tests" / "hidden_tests"
     for name in lib["test_support"]:
         copy(tests_src / name, hidden / name)
-    test_files = sorted(p.name for p in tests_src.glob("test_*.py"))
+    for src, dst in lib.get("test_helpers", {}).items():
+        copy(upstream / src, hidden / dst)
+    test_files = sorted(p.name for p in tests_src.glob("test_*.py") if p.name not in lib.get("exclude_tests", {}))
     for name in test_files:
         copy(tests_src / name, hidden / name)
     for src, dst in SHARED_VERIFIER.items():
@@ -286,8 +377,8 @@ def write_truth_dag(task: Path, lib: dict, upstream: Path, test_files: list[str]
     return truth
 
 
-def write_docs(task: Path, lib: dict, upstream: Path) -> None:
-    contract = public_contract(lib, upstream / lib["package_src"])
+def write_docs(task: Path, lib: dict, upstream: Path, api: dict[str, list[str]]) -> None:
+    contract = public_contract(lib, upstream / lib["package_src"], api)
     write(task / "instruction.md", render((TEMPLATES / "instruction.md").read_text(), {**lib, "contract": contract}))
     toml = render((TEMPLATES / "task.toml").read_text(), {
         "TASK_NAME": lib["task_name"], "DATASET": "hollowed", "SHAPE": "hollowed", "TEST_DEPS": " ".join(lib["test_deps"])})
@@ -303,11 +394,11 @@ def write_source_md(task: Path, lib: dict, upstream: Path, truth: dict, validati
     package_dir = upstream / lib["package_src"]
     rows = [
         ("Library", f"`{lib['name']}` (import `{lib['package']}`)"),
-        ("Version", f"{lib['version']} (tag `{lib['tag']}`, commit `{commit}`)"),
+        ("Version", f"{lib['version']} (`{lib['ref']}`, commit `{commit}`)"),
         ("License", f"{lib['license']} (`environment/workdir/LICENSE`)"),
         ("First release", lib["first_release"]),
         ("This release", lib["release_date"]),
-        ("Source", lib["repo"].removesuffix(".git") + f"/tree/{lib['tag']}"),
+        ("Source", lib["repo"].removesuffix(".git") + f"/tree/{lib['ref']}"),
         ("PyPI", lib["pypi"]),
         ("Package LOC (non-blank)", f"{loc(package_dir)} in {len(source_files(package_dir))} files"),
     ]
@@ -316,8 +407,38 @@ def write_source_md(task: Path, lib: dict, upstream: Path, truth: dict, validati
                  ("Fail-to-pass / pass-to-pass", f"{validation['fail_to_pass']} / {validation['pass_to_pass']}")]
     graph = "\n".join(f"- `{u}` -> {', '.join(f'`{d}`' for d in v['depends_on']) or '(none)'}" for u, v in truth["units"].items())
     text = "# Source\n\n| Field | Value |\n|---|---|\n" + "".join(f"| {k} | {v} |\n" for k, v in rows)
-    text += f"\nGenerated by `builder/hollowed/build.py`. {lib.get('notes', '')}\n\n## Import graph (truth_dag.json)\n\n{graph}\n"
+    excluded = "".join(f" `{f}` is not shipped: {why}." for f, why in lib.get("exclude_tests", {}).items())
+    excluded += "".join(f" `{f}` is not shipped: pytest collects no tests from it." for f in validation["no_tests_collected"])
+    text += f"\nGenerated by `builder/hollowed/build.py`. {lib.get('notes', '')}{excluded}\n\n## Import graph (truth_dag.json)\n\n{graph}\n"
     write(task / "tests" / "SOURCE.md", text)
+
+
+CRITERIA = """\
+Selection criteria: pure Python; MIT/Apache/BSD; first released recently (2025-2026, to limit
+training contamination); about 1-5k LOC across at least 4 source files with real cross-file
+imports; its own pytest suite running in under 60 s on CPU; no network or heavy dependencies.
+"""
+
+
+def write_dataset_readme() -> None:
+    """datasets/hollowed/README.md: criteria plus one evidence row per built task."""
+    rows = []
+    for task_id, lib in LIBRARIES.items():
+        task = DATASET / task_id
+        if not (task / "tests" / "validation.json").exists():
+            continue
+        v = json.loads((task / "tests" / "validation.json").read_text())
+        truth = json.loads((task / "tests" / "truth_dag.json").read_text())
+        pkg = BUILD_CACHE / task_id / lib["package_src"]
+        graph = "; ".join(f"{u} -> {', '.join(d['depends_on'])}" for u, d in truth["units"].items() if d["depends_on"])
+        rows.append(f"| `{task_id}` | {lib['name']} {lib['version']} | {lib['license']} | {lib['first_release']} | "
+                    f"{loc(pkg)} / {len(source_files(pkg))} | {v['oracle_passed']} in {len(v['per_file'])} files, "
+                    f"{v['oracle_seconds']:.0f} s | {v['fail_to_pass']} / {v['pass_to_pass']} | {graph} |")
+    header = ("| Task | Library | Licence | First release | LOC / files | Tests (oracle) | F2P / P2P | Import graph |\n"
+              "|---|---|---|---|---|---|---|---|\n")
+    text = ("# Hollowed real-library tasks\n\nBuilt by `builder/hollowed/build.py`; per-task details in "
+            "`<task>/tests/SOURCE.md` and `<task>/tests/validation.json`.\n\n" + CRITERIA + "\n" + header + "\n".join(rows) + "\n")
+    write(DATASET / "README.md", text)
 
 
 def check_shared_inputs() -> None:
@@ -328,16 +449,21 @@ def check_shared_inputs() -> None:
 
 def build(task_id: str, cache: Path) -> None:
     lib = LIBRARIES[task_id]
-    upstream = clone(lib["repo"], lib["tag"], cache / task_id)
-    extras = {k: clone(e["repo"], e["tag"], cache / f"{task_id}-{k}") for k, e in lib.get("extra_sources", {}).items()}
+    upstream = clone(lib["repo"], lib["ref"], cache / task_id)
+    extras = {k: clone(e["repo"], e["ref"], cache / f"{task_id}-{k}") for k, e in lib.get("extra_sources", {}).items()}
     task = DATASET / task_id
     shutil.rmtree(task, ignore_errors=True)
     build_environment(task, lib, upstream, extras)
     build_solution(task, lib, upstream)
     test_files = build_tests(task, lib, upstream)
-    write_docs(task, lib, upstream)
+    api = public_api(lib, upstream / lib["package_src"], [upstream / lib["tests_dir"] / f for f in test_files])
+    write_docs(task, lib, upstream, api)
+    write_smoke_test(task, api)
     write_truth_dag(task, lib, upstream, test_files, None)
     validation = verify(task, test_files)
+    for name in validation["no_tests_collected"]:  # scripts named test_*.py; the scorer needs >0 tests per file
+        (task / "tests" / "hidden_tests" / name).unlink()
+        test_files.remove(name)
     truth = write_truth_dag(task, lib, upstream, test_files, {f: r["oracle"] for f, r in validation["per_file"].items()})
     write(task / "tests" / "validation.json", json.dumps(validation, indent=2) + "\n")
     write_source_md(task, lib, upstream, truth, validation)
@@ -381,8 +507,11 @@ def verify(task: Path, test_files: list[str]) -> dict:
     start, _ = run_verifier(task, start_repo, tmp / "v_start")
     oracle, seconds = run_verifier(task, oracle_repo, tmp / "v_oracle")
     per_file = {}
-    problems = [f"no oracle JUnit report for {name}" for name in test_files if not oracle.get(name)]
+    problems = [f"no oracle JUnit report for {name}" for name in test_files if name not in oracle]
+    empty = sorted(name for name, cases in oracle.items() if not cases)
     for name, cases in oracle.items():
+        if not cases:
+            continue
         before = start.get(name, {})
         f2p = sum(ok and not before.get(t, False) for t, ok in cases.items())
         p2p = sum(ok and before.get(t, False) for t, ok in cases.items())
@@ -400,6 +529,7 @@ def verify(task: Path, test_files: list[str]) -> dict:
         "pass_to_pass": sum(f["pass_to_pass"] for f in per_file.values()),
         "oracle_seconds": seconds,
         "visible_smoke_passes": smoke,
+        "no_tests_collected": empty,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "per_file"}))
     for name, f in per_file.items():
@@ -414,9 +544,12 @@ def main() -> None:
     parser.add_argument("tasks", nargs="*", default=list(LIBRARIES), help="task ids (default: all)")
     parser.add_argument("--cache", type=Path, default=HERE / ".cache", help="where upstream clones are kept")
     args = parser.parse_args()
+    global BUILD_CACHE
+    BUILD_CACHE = args.cache
     check_shared_inputs()
     for task_id in args.tasks:
         build(task_id, args.cache)
+    write_dataset_readme()
 
 
 if __name__ == "__main__":

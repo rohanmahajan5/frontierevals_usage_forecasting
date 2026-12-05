@@ -1,0 +1,41 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "notws/Cargo.toml": {
+   "error": "Alternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest."
+  },
+  "notws/sub/Cargo.toml": {
+   "error": "error: root of a workspace inferred but wasn't a root: notws/Cargo.toml"
+  },
+  "unlisted/Cargo.toml": {
+   "error": "Alternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest."
+  },
+  "x/y/Cargo.toml": {
+   "package": {
+    "name": "y",
+    "version": "0.1.0",
+    "license": "MIT",
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "x/y/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  }
+ }
+}

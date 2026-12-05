@@ -1,0 +1,8 @@
+[package]
+name = "registry_config"
+version = "0.1.0"
+publish = ["my-reg"]
+[dependencies]
+x = { version = "1", registry = "my-reg" }
+y = { version = "1", registry = "other" }
+z = { version = "1", registry = "crates-io" }

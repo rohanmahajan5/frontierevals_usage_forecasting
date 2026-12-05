@@ -1,0 +1,6 @@
+[package]
+name = "a"
+version = "0.1.0"
+license.workspace = true
+[dependencies]
+out = { path = "../../out" }

@@ -1,0 +1,5 @@
+[package]
+name = "workspace_false"
+version = "0.1.0"
+[dependencies]
+x = { workspace = false, version = "1" }

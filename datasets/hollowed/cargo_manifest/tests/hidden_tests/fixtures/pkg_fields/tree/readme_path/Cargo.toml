@@ -1,0 +1,5 @@
+[package]
+name = "readme_path"
+version = "0.1.0"
+readme = "./sub/../docs/R.md"
+license-file = "./LIC"

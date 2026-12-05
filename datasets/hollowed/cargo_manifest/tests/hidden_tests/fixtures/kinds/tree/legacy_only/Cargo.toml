@@ -1,0 +1,11 @@
+[package]
+name = "legacy_only"
+version = "0.1.0"
+[dev_dependencies]
+d2 = "1"
+[build_dependencies]
+b2 = "1"
+[target.'cfg(unix)'.dev_dependencies]
+t4 = "1"
+[target.'cfg(unix)'.build_dependencies]
+t5 = "1"

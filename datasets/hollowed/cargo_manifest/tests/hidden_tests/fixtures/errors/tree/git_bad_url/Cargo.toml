@@ -1,0 +1,5 @@
+[package]
+name = "git_bad_url"
+version = "0.1.0"
+[dependencies]
+x = { git = "git@github.com:x/y.git" }

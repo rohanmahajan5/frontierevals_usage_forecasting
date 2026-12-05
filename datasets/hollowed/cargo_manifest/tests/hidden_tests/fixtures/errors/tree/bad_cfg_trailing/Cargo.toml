@@ -1,0 +1,5 @@
+[package]
+name = "bad_cfg_trailing"
+version = "0.1.0"
+[target.'cfg(unix) '.dependencies]
+x = "1"

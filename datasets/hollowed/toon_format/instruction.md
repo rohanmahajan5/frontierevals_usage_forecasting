@@ -1,7 +1,7 @@
 # Job: implement `toon_format`
 
-This repository is `toon-format`, a pure-Python implementation of TOON (Token-Oriented Object Notation, specification version 4.4, included as `docs/SPEC.md`), a compact line-oriented encoding of the JSON data model. Its code has been removed: only the documentation
-(`README.md`, `docs/`) remains. Implement the package `toon_format/` at the repository
+This repository is `toon-format`, a pure-Python implementation of TOON (Token-Oriented Object Notation, specification version 4.4, included as `docs/SPEC.md`), a compact line-oriented encoding of the JSON data model. Its code has been removed; the documentation and
+other files remain. Implement the package `toon_format/` at the repository
 root so that it behaves as the documentation describes.
 
 ## Public contract
@@ -11,6 +11,24 @@ helpers and data structures, is up to you.
 
 ```python
 # toon_format
+
+class Delimiter(str, Enum):
+    """The delimiters TOON supports (§11). Members compare equal to their character."""
+    COMMA = ','
+    TAB = '\t'
+    PIPE = '|'
+
+    def __str__(self) -> str:
+        ...
+
+decode = loads
+
+def dump(obj: Any, fp: IO[str], *, indent_size: int=2, delimiter: str=',', default: Callable[[Any], Any] | None=None, sort_keys: bool=False) -> None:
+    """Serialize ``obj`` as a TOON document to the text file ``fp``.
+
+    Accepts the same options as :func:`dumps`.
+    """
+    ...
 
 def dumps(obj: Any, *, indent_size: int=2, delimiter: str=',', default: Callable[[Any], Any] | None=None, sort_keys: bool=False) -> str:
     """Serialize ``obj`` to a TOON document.
@@ -37,10 +55,13 @@ def dumps(obj: Any, *, indent_size: int=2, delimiter: str=',', default: Callable
     """
     ...
 
-def dump(obj: Any, fp: IO[str], *, indent_size: int=2, delimiter: str=',', default: Callable[[Any], Any] | None=None, sort_keys: bool=False) -> None:
-    """Serialize ``obj`` as a TOON document to the text file ``fp``.
+encode = dumps
 
-    Accepts the same options as :func:`dumps`.
+def load(fp: IO[str] | IO[bytes], *, strict: bool=True, indent_size: int=2, parse_float: Callable[[str], Any] | None=None, parse_int: Callable[[str], Any] | None=None, object_hook: Callable[[dict[str, Any]], Any] | None=None, object_pairs_hook: Callable[[list[tuple[str, Any]]], Any] | None=None) -> Any:
+    """Deserialize a TOON document read from the file object ``fp``.
+
+    Accepts the same options as :func:`loads`; ``fp`` may be opened in text
+    or binary mode.
     """
     ...
 
@@ -73,18 +94,6 @@ def loads(s: str | bytes | bytearray, *, strict: bool=True, indent_size: int=2, 
     """
     ...
 
-def load(fp: IO[str] | IO[bytes], *, strict: bool=True, indent_size: int=2, parse_float: Callable[[str], Any] | None=None, parse_int: Callable[[str], Any] | None=None, object_hook: Callable[[dict[str, Any]], Any] | None=None, object_pairs_hook: Callable[[list[tuple[str, Any]]], Any] | None=None) -> Any:
-    """Deserialize a TOON document read from the file object ``fp``.
-
-    Accepts the same options as :func:`loads`; ``fp`` may be opened in text
-    or binary mode.
-    """
-    ...
-
-encode = dumps
-
-decode = loads
-
 class ToonDecodeError(ValueError):
     """Raised when a TOON document cannot be decoded.
 
@@ -104,18 +113,11 @@ class ToonDecodeError(ValueError):
     def __init__(self, msg: str, line: int | None=None, source: str | None=None) -> None:
         ...
 
-class Delimiter(str, Enum):
-    """The delimiters TOON supports (§11). Members compare equal to their character."""
-    COMMA = ','
-    TAB = '\t'
-    PIPE = '|'
-
-    def __str__(self) -> str:
-        ...
-
 __toon_spec__ = '4.4'
 
 __version__: str  # the installed distribution's version
+
+__all__ = ['Delimiter', 'ToonDecodeError', '__toon_spec__', '__version__', 'decode', 'dump', 'dumps', 'encode', 'load', 'loads']
 
 
 

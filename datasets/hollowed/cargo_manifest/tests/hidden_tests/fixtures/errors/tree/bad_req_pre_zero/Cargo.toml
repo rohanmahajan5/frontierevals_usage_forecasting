@@ -1,0 +1,5 @@
+[package]
+name = "bad_req_pre_zero"
+version = "0.1.0"
+[dependencies]
+x = "1.2.3-alpha.01"

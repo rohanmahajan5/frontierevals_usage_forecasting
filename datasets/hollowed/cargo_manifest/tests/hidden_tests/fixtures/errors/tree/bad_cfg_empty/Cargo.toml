@@ -1,0 +1,5 @@
+[package]
+name = "bad_cfg_empty"
+version = "0.1.0"
+[target.'cfg()'.dependencies]
+x = "1"

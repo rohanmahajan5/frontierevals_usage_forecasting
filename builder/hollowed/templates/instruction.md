@@ -1,7 +1,7 @@
 # Job: implement `{{package}}`
 
-This repository is {{summary}} Its code has been removed: only the documentation
-(`README.md`, `docs/`) remains. Implement the package `{{package}}/` at the repository
+This repository is {{summary}} Its code has been removed; the documentation and
+other files remain. Implement the package `{{package}}/` at the repository
 root so that it behaves as the documentation describes.
 
 ## Public contract

@@ -1,0 +1,5 @@
+[package]
+name = "git_and_path"
+version = "0.1.0"
+[dependencies]
+x = { git = "https://a/b", path = "../q" }

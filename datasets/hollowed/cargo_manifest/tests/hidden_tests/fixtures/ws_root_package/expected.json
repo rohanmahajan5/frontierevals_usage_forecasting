@@ -1,0 +1,157 @@
+{
+ "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+ "entries": {
+  "Cargo.toml": {
+   "package": {
+    "name": "root",
+    "version": "0.1.0",
+    "license": "MIT",
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [
+     {
+      "name": "lib",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "lib"
+     }
+    ],
+    "features": {},
+    "manifest_path": "Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  },
+  "deep_dir/deep/Cargo.toml": {
+   "package": {
+    "name": "deep",
+    "version": "0.1.0",
+    "license": "MIT",
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "deep_dir/deep/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  },
+  "far/Cargo.toml": {
+   "package": {
+    "name": "far",
+    "version": "0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "features": {},
+    "manifest_path": "far/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  },
+  "lib/Cargo.toml": {
+   "package": {
+    "name": "lib",
+    "version": "0.1.0",
+    "license": "MIT",
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [
+     {
+      "name": "deep",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "deep_dir/deep"
+     },
+     {
+      "name": "far",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "far"
+     }
+    ],
+    "features": {},
+    "manifest_path": "lib/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2015",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   "workspace_root": "Cargo.toml"
+  },
+  "stray/Cargo.toml": {
+   "error": "Alternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest."
+  }
+ }
+}

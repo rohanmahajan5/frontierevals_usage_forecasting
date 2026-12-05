@@ -1,0 +1,13 @@
+[package]
+name = "same_name"
+version = "0.1.0"
+[dependencies]
+a = { version = "1", features = ["x"], default-features = false, optional = true }
+[build-dependencies]
+a = "3"
+[dev-dependencies]
+a = { version = "2" }
+[target.'cfg(unix)'.dependencies]
+a = { version = "1", features = ["z"] }
+[target.'cfg(windows)'.dependencies]
+a = "1"

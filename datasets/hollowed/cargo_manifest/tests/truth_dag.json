@@ -1,0 +1,159 @@
+{
+  "units": {
+    "__init__": {
+      "files": [
+        "cargo_manifest/__init__.py"
+      ],
+      "depends_on": [
+        "errors",
+        "manifest"
+      ],
+      "depends_on_transitive": [
+        "_cfg",
+        "_globs",
+        "_registry",
+        "_semver",
+        "_workspace",
+        "errors",
+        "manifest"
+      ],
+      "tests": []
+    },
+    "__main__": {
+      "files": [
+        "cargo_manifest/__main__.py"
+      ],
+      "depends_on": [
+        "cli"
+      ],
+      "depends_on_transitive": [
+        "_cfg",
+        "_globs",
+        "_registry",
+        "_semver",
+        "_workspace",
+        "cli",
+        "errors",
+        "manifest"
+      ],
+      "tests": []
+    },
+    "_cfg": {
+      "files": [
+        "cargo_manifest/_cfg.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "_globs": {
+      "files": [
+        "cargo_manifest/_globs.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "_registry": {
+      "files": [
+        "cargo_manifest/_registry.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "_semver": {
+      "files": [
+        "cargo_manifest/_semver.py"
+      ],
+      "depends_on": [
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "errors"
+      ],
+      "tests": []
+    },
+    "_workspace": {
+      "files": [
+        "cargo_manifest/_workspace.py"
+      ],
+      "depends_on": [
+        "_globs",
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "_globs",
+        "errors"
+      ],
+      "tests": []
+    },
+    "cli": {
+      "files": [
+        "cargo_manifest/cli.py"
+      ],
+      "depends_on": [
+        "errors",
+        "manifest"
+      ],
+      "depends_on_transitive": [
+        "_cfg",
+        "_globs",
+        "_registry",
+        "_semver",
+        "_workspace",
+        "errors",
+        "manifest"
+      ],
+      "tests": []
+    },
+    "errors": {
+      "files": [
+        "cargo_manifest/errors.py"
+      ],
+      "depends_on": [],
+      "depends_on_transitive": [],
+      "tests": []
+    },
+    "manifest": {
+      "files": [
+        "cargo_manifest/manifest.py"
+      ],
+      "depends_on": [
+        "_cfg",
+        "_registry",
+        "_semver",
+        "_workspace",
+        "errors"
+      ],
+      "depends_on_transitive": [
+        "_cfg",
+        "_globs",
+        "_registry",
+        "_semver",
+        "_workspace",
+        "errors"
+      ],
+      "tests": []
+    }
+  },
+  "integration_tests": [
+    "test_cli.py",
+    "test_fixtures.py",
+    "test_units.py"
+  ],
+  "test_counts": {
+    "test_cli.py": 6,
+    "test_fixtures.py": 100,
+    "test_units.py": 45
+  },
+  "derivation": "builder/hollowed/build.py (import_graph) on the original cargo-manifest 0.1.0 package: one unit per source file; U depends on V if U's file imports V's module anywhere in its ast (relative imports and absolute imports of the package, including function-level and TYPE_CHECKING imports). depends_on is that direct relation; depends_on_transitive is its closure. This is the library's own structure, recorded for reference: an agent may organise its implementation differently. Tests: the library's whole suite, listed under integration_tests (not mapped to files); test_counts are the oracle's per-file counts."
+}
