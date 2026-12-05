@@ -139,12 +139,15 @@ def extract_archive(url: str, dest: Path) -> Path:
         if zipfile.is_zipfile(io.BytesIO(data)):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 archive.extractall(partial)
+                for info in archive.infolist():  # zipfile drops the executable bit
+                    if (info.external_attr >> 16) & 0o111 and not info.is_dir():
+                        (partial / info.filename).chmod((info.external_attr >> 16) & 0o777)
         else:
             with tarfile.open(fileobj=io.BytesIO(data)) as tar:
                 tar.extractall(partial, filter="data")
         dest.with_name(dest.name + ".partial").rename(dest)
-    (top,) = [p for p in dest.iterdir() if p.is_dir()] or [dest]
-    return top
+    entries = list(dest.iterdir())
+    return entries[0] if len(entries) == 1 and entries[0].is_dir() else dest
 
 
 def release_ref(repo: str, name: str, version: str) -> str:
@@ -220,11 +223,32 @@ def license_of(meta: dict | None, upstream: Path) -> str:
 
 
 def permissive(text: str) -> bool:
-    """Every AND-ed term of a licence expression has a permissive alternative."""
-    terms = re.split(r"\s+AND\s+", text.strip(), flags=re.I)
-    alternatives = lambda term: re.split(r"\s+OR\s+", term.strip("() "), flags=re.I)
-    ok = lambda alt: "GPL" not in alt.upper() and any(k.lower() in alt.lower() for k in PERMISSIVE)
-    return all(any(ok(alt) for alt in alternatives(term)) for term in terms)
+    """A licence expression (SPDX AND/OR, parentheses) can be satisfied by permissive licences only."""
+    tokens = re.findall(r"\(|\)|[^\s()]+", text)
+
+    def expr(i: int, ops: tuple[str, ...]) -> tuple[bool, int]:
+        combine = any if ops[0] == "OR" else all
+        value, i = term(i, ops)
+        values = [value]
+        while i < len(tokens) and tokens[i].upper() == ops[0]:
+            value, i = term(i + 1, ops)
+            values.append(value)
+        return combine(values), i
+
+    def term(i: int, ops: tuple[str, ...]) -> tuple[bool, int]:
+        if len(ops) > 1:
+            return expr(i, ops[1:])
+        if i < len(tokens) and tokens[i] == "(":
+            value, i = expr(i + 1, ("OR", "AND"))
+            return value, i + 1
+        words = []
+        while i < len(tokens) and tokens[i] not in "()" and tokens[i].upper() not in ("AND", "OR"):
+            words.append(tokens[i])
+            i += 1
+        name = " ".join(words)
+        return "GPL" not in name.upper() and any(k.lower() in name.lower() for k in PERMISSIVE), i
+
+    return bool(tokens) and expr(0, ("OR", "AND"))[0]
 
 
 def license_files(root: Path) -> list[Path]:
