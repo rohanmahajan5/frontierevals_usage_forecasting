@@ -1,5 +1,7 @@
 """Quote validation (spec section 4 phase 2, schema in section 6)."""
+import re
 
+UNIT_ID_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
 UNIT_FIELDS = ("id", "brief", "files", "depends_on", "est_cost_usd", "est_minutes")
 
 
@@ -52,8 +54,8 @@ def validate_quote(obj):
         if missing:
             errors.append(f"units[{i}] is missing {missing}")
             continue
-        if not isinstance(unit["id"], str) or not unit["id"].strip():
-            errors.append(f"units[{i}].id must be a non-empty string")
+        if not isinstance(unit["id"], str) or not UNIT_ID_RE.match(unit["id"]):
+            errors.append(f"units[{i}].id must be 1-64 chars of letters, digits, '_', '-', '.'")
         if not isinstance(unit["brief"], str):
             errors.append(f"units[{i}].brief must be a string")
         if not _is_str_list(unit["files"]):

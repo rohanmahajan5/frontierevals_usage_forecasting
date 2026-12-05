@@ -9,14 +9,13 @@ from pathlib import Path
 from . import prompts
 from .config import price_for
 from .ledger import CapExceeded, Ledger, SimClock
-from .quote import validate_quote
+from .quote import UNIT_ID_RE, validate_quote
 from .tools import MEASURED_TOOLS, READ_TOOLS, RepoTools, ToolError
 
 INSPECT_TOOLS = list(READ_TOOLS)
 QUOTE_TOOLS = ["submit_quote"]
 EXECUTE_TOOLS = ["spawn_subagent", "wait", *READ_TOOLS, "run_visible_tests", "finish"]
 SUBAGENT_TOOLS = [*READ_TOOLS, "write_file", "bash", "done"]
-UNIT_ID_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
 
 
 def _fmt(x):

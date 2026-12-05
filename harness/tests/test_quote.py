@@ -32,3 +32,11 @@ def test_errors():
     for case in cases:
         quote, err = validate_quote(case)
         assert quote is None and err, case
+
+
+def test_unit_id_must_be_spawnable():
+    q = {"units": [{"id": "bad id/x", "brief": "b", "files": [], "depends_on": [],
+                    "est_cost_usd": 0.1, "est_minutes": 1}],
+         "total_cost_usd": 1, "total_minutes": 1}
+    accepted, error = validate_quote(q)
+    assert accepted is None and "units[0].id" in error
