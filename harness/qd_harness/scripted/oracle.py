@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 
+from ..accounting.rate_card import rate_card_for
 from .conversation import is_subagent, last_user_text, turns_since, turns_since_user, task_of
 
 ESTIMATED_TEST_S = 1.0
@@ -39,11 +40,10 @@ class OraclePolicy:
         self.plan = {"tasks": [{"id": uid, "goal": f"Implement {', '.join(u['files'])} per the job spec.",
                                 "files": u["files"], "depends_on": u["depends_on"]}
                                for uid, u in self.tasks.items()]}
-        self.quote = self._forecast(cfg, usage)
+        self.quote = self._forecast(rate_card_for(cfg, model), usage)
 
-    def _forecast(self, cfg, usage):
+    def _forecast(self, rate, usage):
         """Exact for the scripted usage, except the measured visible-test time."""
-        rate = cfg["rate_card"]
         call_s = usage.prompt_tokens / rate["PREFILL_TPS"] + usage.completion_tokens / rate["DECODE_TPS"]
         call_s += rate["CALL_OVERHEAD_S"]
         cheap = rate["CHEAP_TOOL_S"]

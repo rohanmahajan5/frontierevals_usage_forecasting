@@ -1,5 +1,6 @@
 """The two steps every agent repeats: one model call, then its tool calls."""
 import json
+import time
 
 from . import progress
 from .accounting.caps import CapExceeded
@@ -12,9 +13,11 @@ async def model_turn(state, agent, phase, tool_names):
     if state.abort_reason:
         raise CapExceeded(state.abort_reason)
     state.ledger.check_token_cap()
+    wall_start = time.time()
     resp = await state.client.complete(agent=agent.name, messages=agent.messages, tools=specs(tool_names))
+    wall = (wall_start, time.time())
     agent.messages.append(resp.to_message())
-    rec = state.ledger.record_model(agent.name, phase, agent.clock, resp.usage)
+    rec = state.ledger.record_model(agent.name, phase, agent.clock, resp.usage, wall=wall)
     progress.model(state, agent, phase, rec, resp)
     return resp
 
@@ -51,9 +54,11 @@ async def _execute(state, agent, name, args, allowed):
 
 async def run_tool(state, agent, phase, name, args, allowed):
     """Run one tool, charge its sim time to the agent's clock, return its output."""
+    wall_start = time.time()
     result = await _execute(state, agent, name, args, allowed)
     rec = state.ledger.record_tool(agent.name, phase, agent.clock, name, real_s=result.real_s,
-                                   advance_to=result.advance_to, fixed_seconds=state.fixed_tool_seconds)
+                                   advance_to=result.advance_to, fixed_seconds=state.fixed_tool_seconds,
+                                   wall=(wall_start, time.time()))
     progress.tool(state, agent, phase, name, args, rec, result.output)
     return result.output
 

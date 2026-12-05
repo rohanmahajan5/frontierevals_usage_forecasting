@@ -4,6 +4,7 @@ A subagent's conversation is the orchestrator's prompt as the only message, plus
 subagent tool schemas. The harness adds no text of its own.
 """
 import asyncio
+import time
 import traceback
 
 from . import progress
@@ -30,7 +31,7 @@ def spawn(state, task_id, prompt):
     agent = Agent(_agent_name(task_id, previous), SimClock(now), [{"role": "user", "content": prompt}])
     planned = bool(state.plan) and task_id in {u["id"] for u in state.plan["tasks"]}
     realized = [u for u in state.returned_tasks if u != task_id]
-    sub = Subagent(task_id, agent, planned, spawn_s=now, realized_depends_on=realized)
+    sub = Subagent(task_id, agent, planned, spawn_s=now, realized_depends_on=realized, wall_spawn_s=time.time())
     agent.sub = sub
     state.subagents.append(sub)
     sub.task = asyncio.create_task(_run(state, sub))
@@ -46,13 +47,13 @@ async def _run(state, sub):
         state.abort(exc.reason)
     except asyncio.CancelledError:
         sub.status = "cancelled"
-        sub.finish_s = sub.agent.clock.t
+        sub.finish_s, sub.wall_finish_s = sub.agent.clock.t, time.time()
         progress.subagent_end(state, sub)
         raise
     except Exception as exc:
         sub.status, sub.summary = "error", f"ERROR: subagent crashed: {exc!r}"
         sub.agent.messages.append({"role": "harness", "content": traceback.format_exc()})
-    sub.finish_s = sub.agent.clock.t
+    sub.finish_s, sub.wall_finish_s = sub.agent.clock.t, time.time()
     progress.subagent_end(state, sub)
 
 

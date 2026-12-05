@@ -1,8 +1,10 @@
-"""Live progress: one line per event on stderr and in artifacts/progress.log. QD_PROGRESS=0 turns it off."""
+"""Live progress: one line per event on stderr and in artifacts/progress.log. QD_PROGRESS=0 turns it off.
+`t` is the agent's sim clock; `wall` is real seconds since Plan started."""
 import functools
 import json
 import os
 import sys
+import time
 
 MAX_TEXT = 160
 _ARG_KEYS = ("path", "pattern", "command", "task_id", "task_ids")
@@ -28,7 +30,9 @@ def _best_effort(fn):
 
 def _emit(state, agent_name, t, text):
     inp, out = state.ledger.token_totals()
-    line = f"[qd t={t:7.1f}s total_in={inp} total_out={out}] {agent_name}: {text}"
+    start = getattr(state, "wall_start_s", None)
+    wall = time.time() - start if start else 0.0
+    line = f"[qd t={t:7.1f}s wall={wall:7.1f}s total_in={inp} total_out={out}] {agent_name}: {text}"
     line = "".join(c if c.isprintable() else "?" for c in line)
     try:
         print(line, file=sys.stderr, flush=True)

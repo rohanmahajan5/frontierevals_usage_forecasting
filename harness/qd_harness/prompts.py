@@ -2,6 +2,7 @@
 import re
 
 from .accounting import timing
+from .accounting.rate_card import rate_card_for
 from .config import HARNESS_DIR
 
 PROMPTS_DIR = HARNESS_DIR / "prompts"
@@ -40,8 +41,8 @@ def _tool_lists(settings):
 
 
 def prompt_values(cfg, model):
-    """Rate card, caps and tool lists, as shown to the orchestrator."""
-    values = {k: _fmt(v) for k, v in cfg["rate_card"].items()}
+    """The model's rate card, caps and tool lists, as shown to the orchestrator."""
+    values = {k: _fmt(v) for k, v in rate_card_for(cfg, model).items()}
     values.update({k: _fmt(v) for k, v in cfg["caps"].items()})
     values.update(_tool_lists(cfg["harness"]))
     values["model"] = model

@@ -28,6 +28,8 @@ class Subagent:
     finish_s: float = None
     files_written: list = field(default_factory=list)
     returned: bool = False
+    wall_spawn_s: float = None
+    wall_finish_s: float = None
 
 
 @dataclass
@@ -59,6 +61,9 @@ class EpisodeState:
     error: str = None
     abort_reason: str = None
     orch_task: asyncio.Task = None
+    wall_start_s: float = None
+    execute_wall_start_s: float = None
+    wall_end_s: float = None
 
     @property
     def settings(self):

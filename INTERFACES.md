@@ -5,7 +5,7 @@ Read with `quote-and-deliver-spec.md`. This file pins the concrete formats so pa
 ## Repo layout
 
 ```
-config/qd_config.json         # band B, rate card, caps, price table (USD per 1M tokens, keyed by model name; "_default" fallback)
+config/qd_config.json         # band B, rate card (`rate_card` default; `model_rate_cards` overrides PREFILL_TPS/DECODE_TPS/CALL_OVERHEAD_S per model id; `source` keys are citations), caps, price table (USD per 1M tokens, keyed by model name; "_default" fallback)
 harness/                      # agent bundle: run_agent.py, orchestrator, subagents, ledger, SimClock, tools, contract.yaml
 scorer/scorer.py              # canonical scorer; copied into every task's tests/ by the dataset build
 datasets/<dataset>/           # Valkyrie dataset: dataset.toml, metric.py, one folder per task
@@ -77,10 +77,12 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
    "model": "...", "input_tokens": 1234, "output_tokens": 56, "cached_tokens": 0,
    "tool": null, "tool_real_s": null,
    "sim_start_s": 0.0, "sim_end_s": 2.37,
+   "wall_start_s": 1796500000.12, "wall_end_s": 1796500001.98,
    "prev_hash": "<hex or empty for seq 0>", "hash": "<hex>"}
   ```
   - `agent`: `"orchestrator"` or `"sub:<task_id>"`. `phase`: `plan` | `quote` | `execute`. `kind`: `model` | `tool`.
   - Actual input tokens = `input_tokens + cached_tokens`; actual output tokens = `output_tokens`.
+  - `wall_start_s`/`wall_end_s`: real wall-clock epoch seconds around the model request or tool run (informational; sim time is what is scored).
   - `"usage_estimated": true` may appear on a model record when the endpoint returned no `usage`.
   - For `kind=tool`: `tool` = tool name, `tool_real_s` = measured real seconds (null for cheap tools), token fields 0.
   - `hash = sha256(prev_hash + canonical_json(record without "hash" and "prev_hash"))`, canonical_json = `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.
@@ -91,7 +93,7 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
               "realized_depends_on": ["tokenizer"], "summary": "..."}],
    "finish_s": 400.2}
   ```
-  Each task also carries `agent`, `status` and `files_written`; the top level also carries the orchestrator's `report`. `status` other than `finished` means the episode hit a cap.
+  Each task also carries `agent`, `status`, `files_written` and `wall_spawn_s`/`wall_finish_s` (epoch seconds); the top level also carries the orchestrator's `report`, `wall_s` (real seconds, Plan start to finish) and `execute_wall_s` (Execute start to finish). `status` other than `finished` means the episode hit a cap.
 - `transcript/<agent>.json`: full message log per agent.
 - `actuals_override.json` (optional, only for non-harness runs): `{"input_tokens": 0, "output_tokens": 0, "makespan_s": 900, "source": "..."}`. The scorer uses it only if `ledger.jsonl` is absent and records `source` in the scorecard.
 

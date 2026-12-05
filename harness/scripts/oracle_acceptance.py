@@ -3,7 +3,7 @@
 
 python scripts/oracle_acceptance.py --task-dir datasets/shape_twins/diamond [--work-dir DIR]
 
-Copies workdir/ to a temp repo, runs run_agent.py with --model scripted:oracle, runs the
+Copies environment/workdir/ (or workdir/) to a temp repo, runs run_agent.py with --model scripted:oracle, runs the
 task's tests/test.sh, prints a scorecard summary, exits 1 if a check fails.
 """
 import argparse
@@ -22,7 +22,8 @@ def run(task_dir, work_dir, config=None):
     task_dir = Path(task_dir).resolve()
     work_dir = Path(work_dir)
     repo, artifacts, verifier = work_dir / "repo", work_dir / "artifacts", work_dir / "verifier"
-    shutil.copytree(task_dir / "workdir", repo)
+    workdir = next(d for d in (task_dir / "environment" / "workdir", task_dir / "workdir") if d.is_dir())
+    shutil.copytree(workdir, repo)
     config = config or task_dir / "tests" / "qd_config.json"
     env = dict(os.environ, QD_ORACLE_TASK_DIR=str(task_dir))
     agent = subprocess.run(

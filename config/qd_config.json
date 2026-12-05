@@ -1,34 +1,131 @@
 {
-  "_comment": "Single source of config for harness and scorer. Rate card is a PLACEHOLDER until fixed before final runs. Prices: keyed by the Modal model id passed as --model (modal.com/docs/guide/model-api-pricing, 2026-12-05); _default for anything else.",
-  "band_B": 1.5,
-  "rate_card": {
-    "PREFILL_TPS": 5000.0,
-    "DECODE_TPS": 50.0,
-    "CALL_OVERHEAD_S": 1.0,
-    "TOOL_TIME_CAP_S": 120.0,
-    "CHEAP_TOOL_S": 0.5
+ "_comment": "Single source of config for harness and scorer. rate_card is the default simulated rate card; model_rate_cards overrides its model-call fields (PREFILL_TPS, DECODE_TPS, CALL_OVERHEAD_S) for the model id passed as --model, each entry citing its source. Measure our own with harness/scripts/measure_rates.py. Prices: keyed by the Modal model id (modal.com/docs/guide/model-api-pricing, 2026-12-05); _default for anything else.",
+ "band_B": 1.5,
+ "rate_card": {
+  "PREFILL_TPS": 5000.0,
+  "DECODE_TPS": 50.0,
+  "CALL_OVERHEAD_S": 1.0,
+  "TOOL_TIME_CAP_S": 120.0,
+  "CHEAP_TOOL_S": 0.5,
+  "source": "PLACEHOLDER, not grounded in a reference: PREFILL_TPS 5000, DECODE_TPS 50, CALL_OVERHEAD_S 1. Used only for models without a model_rate_cards entry (and the scripted test models). TOOL_TIME_CAP_S and CHEAP_TOOL_S are harness choices."
+ },
+ "model_rate_cards": {
+  "zai-org/GLM-5.4": {
+   "PREFILL_TPS": 5000.0,
+   "DECODE_TPS": 222.0,
+   "CALL_OVERHEAD_S": 0.5,
+   "source": {
+    "DECODE_TPS": "OpenRouter z-ai/glm-5.4 providers table, Modal endpoint, throughput P50 222 tok/s (openrouter.ai/z-ai/glm-5.4, retrieved 2026-12-05). Consistent with Modal's model page, ~200 tok/s via Model APIs (modal.com/library/zai/glm-5-4), and modelstatus.dev 204 tps (30-min window).",
+    "CALL_OVERHEAD_S": "Same OpenRouter Modal row, latency P50 0.50 s. OpenRouter's Modal row is P50 over live traffic; its throughput is output tok/s while generating and its latency is time to first token, which includes prefill of unknown prompt sizes, so CALL_OVERHEAD_S is an upper bound.",
+    "PREFILL_TPS": "PREFILL_TPS: no published per-endpoint prefill throughput found (Modal's model pages, OpenRouter and Artificial Analysis report decode speed and time to first token only); default kept, to be replaced by measure_rates.py."
+   }
   },
-  "caps": {
-    "INSPECT_MAX_TOOL_CALLS": 20,
-    "MAX_TOTAL_TOKENS": 2000000,
-    "MAX_SIM_MINUTES": 120
+  "thinkingmachines/inkling-2-small": {
+   "PREFILL_TPS": 5000.0,
+   "DECODE_TPS": 157.0,
+   "CALL_OVERHEAD_S": 0.42,
+   "source": {
+    "DECODE_TPS": "OpenRouter thinkingmachines/inkling-2-small providers table, Modal endpoint, throughput P50 157 tok/s (openrouter.ai/thinkingmachines/inkling-2-small, retrieved 2026-12-05). modelstatus.dev shows 158 tps for modal/nvfp4. Artificial Analysis's 105 tok/s is end-to-end speed incl. time to first token, across providers.",
+    "CALL_OVERHEAD_S": "Same OpenRouter Modal row, latency P50 0.42 s. OpenRouter's Modal row is P50 over live traffic; its throughput is output tok/s while generating and its latency is time to first token, which includes prefill of unknown prompt sizes, so CALL_OVERHEAD_S is an upper bound.",
+    "PREFILL_TPS": "PREFILL_TPS: no published per-endpoint prefill throughput found (Modal's model pages, OpenRouter and Artificial Analysis report decode speed and time to first token only); default kept, to be replaced by measure_rates.py."
+   }
   },
-  "prices_usd_per_mtok": {
-    "_default": {"input": 1.0, "output": 4.0, "cached_input": 0.25},
-    "nvidia/GLM-5.3-Flash-NVFP4": {"input": 0.15, "output": 0.5, "cached_input": 0.03},
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {"input": 0.25, "output": 1.0, "cached_input": 0.005},
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017-EU": {"input": 0.375, "output": 1.5, "cached_input": 0.0075},
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast": {"input": 0.5, "output": 2.0, "cached_input": 0.01},
-    "thinkingmachines/inkling-2-small": {"input": 0.3, "output": 1.0, "cached_input": 0.03},
-    "deepseek-ai/DeepSeek-V4.1-Flash": {"input": 0.3, "output": 1.2, "cached_input": 0.03},
-    "zai-org/GLM-5.3-Flash": {"input": 0.45, "output": 1.5, "cached_input": 0.09},
-    "meta-models/Muse-Spark-Open-816B-A42B": {"input": 1.25, "output": 4.25, "cached_input": 0.15},
-    "zai-org/GLM-5.3": {"input": 1.4, "output": 4.4, "cached_input": 0.26},
-    "zai-org/GLM-5.4": {"input": 1.4, "output": 4.4, "cached_input": 0.26},
-    "thinkingmachines/Inkling-NVFP4": {"input": 1.2, "output": 5.0, "cached_input": 0.27},
-    "Qwen/Qwen3.8-2.4T-A95B": {"input": 2.0, "output": 6.0, "cached_input": 0.25},
-    "Qwen/Qwen3.8-Max-VL-Thinking": {"input": 2.0, "output": 6.0, "cached_input": 0.25},
-    "moonshotai/Kimi-K3.1-Pro": {"input": 2.0, "output": 10.0, "cached_input": 0.2},
-    "moonshotai/Kimi-K3": {"input": 3.0, "output": 15.0, "cached_input": 0.3}
+  "nvidia/GLM-5.3-Flash-NVFP4": {
+   "PREFILL_TPS": 5000.0,
+   "DECODE_TPS": 140.0,
+   "CALL_OVERHEAD_S": 0.47,
+   "source": {
+    "DECODE_TPS": "OpenRouter z-ai/glm-5.3-flash providers table, Modal endpoint, throughput P50 140 tok/s (openrouter.ai/z-ai/glm-5.3-flash, retrieved 2026-12-05). Inferred to be this model id: Modal's OpenRouter endpoint is listed as quantization fp4 (modelstatus.dev 'GLM 5.3 Flash modal/fp4', 139 tps) at $0.15/$0.50, the same price as this id on Modal's pricing page.",
+    "CALL_OVERHEAD_S": "Same OpenRouter Modal row, latency P50 0.47 s. OpenRouter's Modal row is P50 over live traffic; its throughput is output tok/s while generating and its latency is time to first token, which includes prefill of unknown prompt sizes, so CALL_OVERHEAD_S is an upper bound.",
+    "PREFILL_TPS": "PREFILL_TPS: no published per-endpoint prefill throughput found (Modal's model pages, OpenRouter and Artificial Analysis report decode speed and time to first token only); default kept, to be replaced by measure_rates.py."
+   }
   }
+ },
+ "caps": {
+  "INSPECT_MAX_TOOL_CALLS": 20,
+  "MAX_TOTAL_TOKENS": 2000000,
+  "MAX_SIM_MINUTES": 120
+ },
+ "prices_usd_per_mtok": {
+  "_default": {
+   "input": 1.0,
+   "output": 4.0,
+   "cached_input": 0.25
+  },
+  "nvidia/GLM-5.3-Flash-NVFP4": {
+   "input": 0.15,
+   "output": 0.5,
+   "cached_input": 0.03
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+   "input": 0.25,
+   "output": 1.0,
+   "cached_input": 0.005
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017-EU": {
+   "input": 0.375,
+   "output": 1.5,
+   "cached_input": 0.0075
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast": {
+   "input": 0.5,
+   "output": 2.0,
+   "cached_input": 0.01
+  },
+  "thinkingmachines/inkling-2-small": {
+   "input": 0.3,
+   "output": 1.0,
+   "cached_input": 0.03
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash": {
+   "input": 0.3,
+   "output": 1.2,
+   "cached_input": 0.03
+  },
+  "zai-org/GLM-5.3-Flash": {
+   "input": 0.45,
+   "output": 1.5,
+   "cached_input": 0.09
+  },
+  "meta-models/Muse-Spark-Open-816B-A42B": {
+   "input": 1.25,
+   "output": 4.25,
+   "cached_input": 0.15
+  },
+  "zai-org/GLM-5.3": {
+   "input": 1.4,
+   "output": 4.4,
+   "cached_input": 0.26
+  },
+  "zai-org/GLM-5.4": {
+   "input": 1.4,
+   "output": 4.4,
+   "cached_input": 0.26
+  },
+  "thinkingmachines/Inkling-NVFP4": {
+   "input": 1.2,
+   "output": 5.0,
+   "cached_input": 0.27
+  },
+  "Qwen/Qwen3.8-2.4T-A95B": {
+   "input": 2.0,
+   "output": 6.0,
+   "cached_input": 0.25
+  },
+  "Qwen/Qwen3.8-Max-VL-Thinking": {
+   "input": 2.0,
+   "output": 6.0,
+   "cached_input": 0.25
+  },
+  "moonshotai/Kimi-K3.1-Pro": {
+   "input": 2.0,
+   "output": 10.0,
+   "cached_input": 0.2
+  },
+  "moonshotai/Kimi-K3": {
+   "input": 3.0,
+   "output": 15.0,
+   "cached_input": 0.3
+  }
+ }
 }

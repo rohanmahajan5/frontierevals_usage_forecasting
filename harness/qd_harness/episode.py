@@ -1,5 +1,6 @@
 """One Quote-and-Deliver episode: Plan, Quote, Execute (Grade runs afterwards, in the verifier)."""
 import asyncio
+import time
 import traceback
 
 from . import progress
@@ -27,12 +28,19 @@ class Episode:
         except Exception:
             state.status, state.error = "error", traceback.format_exc()
         finally:
+            if state.wall_end_s is None:
+                state.wall_end_s = time.time()
             await cancel_all(state)
         progress.episode_end(state)
         close.run(state)
         return state.status
 
     async def _orchestrator_phases(self):
+        state = self.state
+        state.wall_start_s = time.time()
         for name, phase in (("Plan", plan), ("Quote", quote), ("Execute", execute)):
-            progress.phase(self.state, name)
-            await phase.run(self.state)
+            if phase is execute:
+                state.execute_wall_start_s = time.time()
+            progress.phase(state, name)
+            await phase.run(state)
+        state.wall_end_s = time.time()

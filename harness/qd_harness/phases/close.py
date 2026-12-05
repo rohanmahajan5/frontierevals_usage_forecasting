@@ -19,15 +19,23 @@ def write_quote(state):
     _write_json(state, "quote.json", state.quote)
 
 
+def _wall_since(state, start):
+    """Real seconds from `start` to the end of the orchestrator's run (null if that step never started)."""
+    return None if start is None or state.wall_end_s is None else state.wall_end_s - start
+
+
 def exec_dag(state):
     tasks = [{
         "task_id": s.task_id, "agent": s.agent.name, "planned": s.planned,
         "spawn_s": s.spawn_s, "finish_s": s.finish_s,
         "realized_depends_on": s.realized_depends_on, "summary": s.summary,
         "status": s.status, "files_written": sorted(set(s.files_written)),
+        "wall_spawn_s": s.wall_spawn_s, "wall_finish_s": s.wall_finish_s,
     } for s in state.subagents]
     dag = {"tasks": tasks, "finish_s": state.orchestrator.clock.t,
-           "status": state.status, "report": state.report}
+           "status": state.status, "report": state.report,
+           "wall_s": _wall_since(state, state.wall_start_s),
+           "execute_wall_s": _wall_since(state, state.execute_wall_start_s)}
     if state.error:
         dag["error"] = state.error
     return dag

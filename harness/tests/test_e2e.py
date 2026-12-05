@@ -109,6 +109,13 @@ def test_full_episode(episode_run):
     assert transcripts == ["orchestrator.json", "sub_a.json", "sub_b.json", "sub_c.json"]
     assert verify_chain(ledger)
 
+    # Real wall time is recorded next to sim time.
+    assert all(r["wall_start_s"] <= r["wall_end_s"] for r in ledger)
+    assert ledger[0]["wall_start_s"] > 1e9
+    assert 0 < dag["execute_wall_s"] <= dag["wall_s"]
+    assert all(t["wall_spawn_s"] <= t["wall_finish_s"] for t in dag["tasks"])
+    assert "wall=" in (artifacts / "progress.log").read_text()
+
     # Work was actually done.
     assert "return inc(double(x))" in (repo / "toy" / "c.py").read_text()
     test_record = [r for r in ledger if r["tool"] == "run_visible_tests"][0]
