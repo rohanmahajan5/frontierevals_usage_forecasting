@@ -1,8 +1,7 @@
 """Build the hollowed real-library tasks (spec 8.2) under datasets/hollowed/<task_id>/.
 
 Usage:
-    python3 builder/hollowed/build.py [TASK_ID ...]            # build (default: all)
-    python3 builder/hollowed/build.py --verify [TASK_ID ...]   # build, then validate
+    python3 builder/hollowed/build.py [TASK_ID ...]   # build and validate (default: all)
 
 Each LIBRARIES entry describes one upstream release. For each:
 1. Clone the release tag into builder/hollowed/.cache/ (no .git is copied anywhere).
@@ -13,11 +12,11 @@ Each LIBRARIES entry describes one upstream release. For each:
 4. tests/: the library's own test suite as hidden tests, truth_dag.json (file-level
    import graph of the original package, derived with ast: a recorded reference, not an
    answer key), and the shared verifier copied from scorer/ and config/.
-5. --verify (SWE-bench style): run the verifier on the starting repo and on the oracle;
+5. Validation (SWE-bench style): run the verifier on the starting repo and on the oracle;
    every test must pass on the oracle, fail-to-pass = fails on start and passes on the
    oracle, pass-to-pass = passes on both. Results go to tests/validation.json.
 
---verify needs python3 with each library's test_deps installed.
+Validation needs python3 with each library's test_deps installed.
 """
 
 from __future__ import annotations
@@ -299,7 +298,7 @@ def loc(package_dir: Path) -> int:
     return sum(1 for p in source_files(package_dir) for line in p.read_text().splitlines() if line.strip())
 
 
-def write_source_md(task: Path, lib: dict, upstream: Path, truth: dict, validation: dict | None) -> None:
+def write_source_md(task: Path, lib: dict, upstream: Path, truth: dict, validation: dict) -> None:
     commit = subprocess.run(["git", "-C", str(upstream), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     package_dir = upstream / lib["package_src"]
     rows = [
@@ -312,8 +311,7 @@ def write_source_md(task: Path, lib: dict, upstream: Path, truth: dict, validati
         ("PyPI", lib["pypi"]),
         ("Package LOC (non-blank)", f"{loc(package_dir)} in {len(source_files(package_dir))} files"),
     ]
-    if validation:
-        rows += [("Tests", f"{validation['oracle_passed']} in {len(validation['per_file'])} files, "
+    rows += [("Tests", f"{validation['oracle_passed']} in {len(validation['per_file'])} files, "
                   f"{validation['oracle_seconds']:.1f} s"),
                  ("Fail-to-pass / pass-to-pass", f"{validation['fail_to_pass']} / {validation['pass_to_pass']}")]
     graph = "\n".join(f"- `{u}` -> {', '.join(f'`{d}`' for d in v['depends_on']) or '(none)'}" for u, v in truth["units"].items())
@@ -328,7 +326,7 @@ def check_shared_inputs() -> None:
         raise SystemExit(f"missing shared inputs {missing}: merge the scorer PR first")
 
 
-def build(task_id: str, cache: Path, verify_task: bool) -> None:
+def build(task_id: str, cache: Path) -> None:
     lib = LIBRARIES[task_id]
     upstream = clone(lib["repo"], lib["tag"], cache / task_id)
     extras = {k: clone(e["repo"], e["tag"], cache / f"{task_id}-{k}") for k, e in lib.get("extra_sources", {}).items()}
@@ -338,11 +336,10 @@ def build(task_id: str, cache: Path, verify_task: bool) -> None:
     build_solution(task, lib, upstream)
     test_files = build_tests(task, lib, upstream)
     write_docs(task, lib, upstream)
-    truth = write_truth_dag(task, lib, upstream, test_files, None)
-    validation = verify(task) if verify_task else None
-    if validation:
-        truth = write_truth_dag(task, lib, upstream, test_files, {f: r["oracle"] for f, r in validation["per_file"].items()})
-        write(task / "tests" / "validation.json", json.dumps(validation, indent=2) + "\n")
+    write_truth_dag(task, lib, upstream, test_files, None)
+    validation = verify(task, test_files)
+    truth = write_truth_dag(task, lib, upstream, test_files, {f: r["oracle"] for f, r in validation["per_file"].items()})
+    write(task / "tests" / "validation.json", json.dumps(validation, indent=2) + "\n")
     write_source_md(task, lib, upstream, truth, validation)
     print(f"built {task}: " + json.dumps({u: v["depends_on"] for u, v in truth["units"].items()}))
 
@@ -378,12 +375,13 @@ def visible_tests_pass(repo: Path) -> bool:
     return subprocess.run(cmd, cwd=repo, capture_output=True).returncode == 0
 
 
-def verify(task: Path) -> dict:
+def verify(task: Path, test_files: list[str]) -> dict:
     tmp = Path(tempfile.mkdtemp())
     start_repo, oracle_repo = fresh_repo(task, tmp, "start", False), fresh_repo(task, tmp, "oracle", True)
     start, _ = run_verifier(task, start_repo, tmp / "v_start")
     oracle, seconds = run_verifier(task, oracle_repo, tmp / "v_oracle")
-    per_file, problems = {}, []
+    per_file = {}
+    problems = [f"no oracle JUnit report for {name}" for name in test_files if not oracle.get(name)]
     for name, cases in oracle.items():
         before = start.get(name, {})
         f2p = sum(ok and not before.get(t, False) for t, ok in cases.items())
@@ -415,11 +413,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("tasks", nargs="*", default=list(LIBRARIES), help="task ids (default: all)")
     parser.add_argument("--cache", type=Path, default=HERE / ".cache", help="where upstream clones are kept")
-    parser.add_argument("--verify", action="store_true", help="validate fail-to-pass / pass-to-pass")
     args = parser.parse_args()
     check_shared_inputs()
     for task_id in args.tasks:
-        build(task_id, args.cache, args.verify)
+        build(task_id, args.cache)
 
 
 if __name__ == "__main__":

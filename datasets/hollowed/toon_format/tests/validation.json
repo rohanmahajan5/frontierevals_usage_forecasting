@@ -40,7 +40,7 @@
   "oracle_passed": 1320,
   "fail_to_pass": 1320,
   "pass_to_pass": 0,
-  "oracle_seconds": 7.024262419000024,
+  "oracle_seconds": 8.089550989000145,
   "visible_smoke_passes": {
     "start": false,
     "oracle": true
