@@ -220,6 +220,8 @@ def license_of(meta: dict | None, upstream: Path) -> str:
             return text.strip()
     texts = [info.get("license") or ""] + [p.read_text(errors="ignore") for p in license_files(upstream)]
     for head in (t[:2000] for t in texts):
+        if re.search(r"\bGPL|General Public License|Mozilla Public|Affero", head, re.I):
+            continue  # a copyleft text that merely mentions a permissive component
         for marker, name in LICENSE_MARKERS:
             if marker in head:
                 return name
