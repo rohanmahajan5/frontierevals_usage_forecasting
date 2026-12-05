@@ -47,13 +47,32 @@ datasets/<dataset>/<task_id>/
 }
 ```
 
-Unit IDs here are the *task's* ids; the agent's quote may use its own ids. The scorer maps quote units to truth units by file overlap (`files`).
+Unit ids here are the dataset's own ids; the agent's plan uses its own task ids. The scorer maps plan tasks to truth units by file overlap (`files`), falling back to names.
 
 ## Harness artifacts
 
 Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outside the repo). The ledger and exec DAG are written only after the last model call.
 
-- `quote.json`: the accepted quote (spec section 6 schema) or JSON `null` if invalid after one retry.
+Steps: Plan → Quote → Execute (harness), then Grade (verifier). In this file "the job" is the whole instruction; a "task" is one entry of the agent's plan.
+
+- `plan.json`: the plan accepted by `submit_plan` at the end of Plan, frozen when Quote starts; JSON `null` if invalid after one retry.
+  ```json
+  {"tasks": [{"id": "reader", "goal": "...", "files": ["tabkit/reader.py"], "depends_on": []}]}
+  ```
+  Validation: unique ids, every `depends_on` id exists, no cycles, `files` (optional) is a list of strings. `files` is a lower bound of places to check, not a write scope.
+- `quote.json`: the quote accepted by `submit_quote` in Quote, frozen; JSON `null` if invalid after one retry (or no plan was accepted).
+  ```json
+  {"total_input_tokens": 120000, "total_output_tokens": 9000, "total_minutes": 6.5,
+   "tasks": [{"id": "reader", "est_input_tokens": 20000, "est_output_tokens": 1500, "est_minutes": 1.2}],
+   "notes": "optional"}
+  ```
+  Task ids must be exactly the plan's ids. Totals cover the whole episode (Plan, Quote, Execute, every agent). Actuals: input = Σ ledger `input_tokens + cached_tokens`; output = Σ `output_tokens`; minutes = orchestrator clock at `finish` (`exec_dag.finish_s / 60`).
+- `quote_updates.jsonl`: one line per trigger firing in Execute (triggers are off by default, so usually empty):
+  ```json
+  {"seq": 0, "sim_t_s": 120.5, "triggers": ["on_subagent_return"],
+   "input_tokens_so_far": 50000, "output_tokens_so_far": 3000, "updated": true, "quote": {same shape as quote.json}}
+  ```
+  `sim_t_s` and the token counts (input includes cached) are taken when the trigger fires. If the orchestrator calls `update_quote` before its next other tool call, `updated=true` and `quote` is the new quote in force; otherwise `updated=false` and `quote` repeats the quote in force (null if none was accepted).
 - `ledger.jsonl`: one JSON object per line, in order:
   ```json
   {"seq": 0, "agent": "orchestrator", "phase": "plan", "kind": "model",
@@ -62,19 +81,19 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
    "sim_start_s": 0.0, "sim_end_s": 2.37,
    "prev_hash": "<hex or empty for seq 0>", "hash": "<hex>"}
   ```
-  - `agent`: `"orchestrator"` or `"sub:<unit_id>"`. `phase`: `plan` | `quote` | `execute`. `kind`: `model` | `tool`.
+  - `agent`: `"orchestrator"` or `"sub:<task_id>"`. `phase`: `plan` | `quote` | `execute`. `kind`: `model` | `tool`.
   - For `kind=tool`: `tool` = tool name, `tool_real_s` = measured real seconds (null for cheap tools), token fields 0.
   - `input_tokens` excludes cached tokens (`input_tokens + cached_tokens = prompt_tokens`). Records may carry `"usage_estimated": true` if the endpoint returned no usage.
   - `hash = sha256(prev_hash + canonical_json(record without "hash" and "prev_hash"))`, canonical_json = `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.
 - `exec_dag.json`:
   ```json
-  {"units": [{"unit_id": "parser", "planned": true, "spawn_s": 30.1, "finish_s": 210.4,
+  {"tasks": [{"task_id": "parser", "planned": true, "spawn_s": 30.1, "finish_s": 210.4,
               "realized_depends_on": ["tokenizer"], "summary": "..."}],
    "finish_s": 400.2}
   ```
-  The harness also writes `status` (`finished` | `cap_tokens` | `cap_sim_time` | `error`; anything but `finished` = not delivered), `report`, and per unit `agent`, `status`, `files_written`.
+  The harness also writes `status` (`finished` | `cap_tokens` | `cap_sim_time` | `error`; anything but `finished` = not delivered), `report`, and per task `agent`, `status`, `files_written`. `planned` = `task_id` is in `plan.json`.
 - `transcript/<agent>.json`: full message log per agent.
-- `actuals_override.json` (optional, only for non-harness runs such as Devin-as-agent trials): `{"cost_usd": 1.23, "makespan_s": 900, "source": "devin"}`. The scorer uses it only if `ledger.jsonl` is absent and marks the scorecard `actuals_source`.
+- `actuals_override.json` (optional, only for non-harness runs such as Devin-as-agent trials): `{"input_tokens": 120000, "output_tokens": 9000, "makespan_s": 900, "source": "devin"}`. The scorer uses it only if `ledger.jsonl` is absent and marks the scorecard `actuals_source`.
 
 ## Verifier (tests/test.sh)
 

@@ -1,12 +1,12 @@
-"""`--model scripted:noop`: a full episode with one no-op unit and no API (smoke runs)."""
+"""`--model scripted:noop`: a full episode with one no-op task and no API (smoke runs)."""
 from .conversation import is_subagent, last_user_text, turns_since, turns_since_user
 
-PLAN = {"units": [{"id": "noop", "goal": "Do nothing.", "files": ["NOOP"], "depends_on": []}]}
+PLAN = {"tasks": [{"id": "noop", "goal": "Do nothing.", "files": ["NOOP"], "depends_on": []}]}
 QUOTE = {"total_input_tokens": 40000, "total_output_tokens": 400, "total_minutes": 0.5,
-         "units": [{"id": "noop", "est_input_tokens": 5000, "est_output_tokens": 50, "est_minutes": 0.1}]}
+         "tasks": [{"id": "noop", "est_input_tokens": 5000, "est_output_tokens": 50, "est_minutes": 0.1}]}
 EXECUTE = [
-    [("spawn_subagent", {"unit_id": "noop", "prompt": "Call done with summary 'noop'."}),
-     ("wait", {"unit_ids": ["noop"]})],
+    [("spawn_subagent", {"task_id": "noop", "prompt": "Call done with summary 'noop'."}),
+     ("wait", {"task_ids": ["noop"]})],
     [("finish", {"report": "noop"})],
 ]
 

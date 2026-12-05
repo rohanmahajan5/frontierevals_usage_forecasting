@@ -61,7 +61,7 @@
   "update_quote_tools": [
     "update_quote"
   ],
-  "unit_id_pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+  "task_id_pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
   "tool_real_timeout_s": 600,
   "max_tool_output_chars": 20000,
   "repo_skip_dirs": [

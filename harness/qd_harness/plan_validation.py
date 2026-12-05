@@ -1,7 +1,8 @@
-"""Plan validation (end of Plan): unit ids, goals, files, and an acyclic depends_on graph."""
+"""Plan validation (end of Plan): task ids, goals, optional files, and an acyclic depends_on graph."""
 import re
 
-UNIT_FIELDS = ("id", "goal", "files", "depends_on")
+TASK_FIELDS = ("id", "goal", "depends_on")
+OPTIONAL_FIELDS = ("files",)
 
 
 def is_number(x):
@@ -12,17 +13,17 @@ def is_str_list(x):
     return isinstance(x, list) and all(isinstance(s, str) for s in x)
 
 
-def is_unit_id(value, pattern):
+def is_task_id(value, pattern):
     return isinstance(value, str) and re.fullmatch(pattern, value) is not None
 
 
-def duplicate_ids(units):
-    ids = [u["id"] for u in units]
+def duplicate_ids(tasks):
+    ids = [u["id"] for u in tasks]
     return sorted({x for x in ids if ids.count(x) > 1})
 
 
-def find_cycle(units):
-    deps = {u["id"]: list(u["depends_on"]) for u in units}
+def find_cycle(tasks):
+    deps = {u["id"]: list(u["depends_on"]) for u in tasks}
     state = {}
 
     def visit(node, path):
@@ -45,47 +46,47 @@ def find_cycle(units):
     return None
 
 
-def _unit_errors(i, unit, pattern):
-    if not isinstance(unit, dict):
-        return [f"units[{i}] must be an object"]
-    missing = [f for f in UNIT_FIELDS if f not in unit]
+def _task_errors(i, task, pattern):
+    if not isinstance(task, dict):
+        return [f"tasks[{i}] must be an object"]
+    missing = [f for f in TASK_FIELDS if f not in task]
     if missing:
-        return [f"units[{i}] is missing {missing}"]
+        return [f"tasks[{i}] is missing {missing}"]
     errors = []
-    if not is_unit_id(unit["id"], pattern):
-        errors.append(f"units[{i}].id must match {pattern}")
-    if not isinstance(unit["goal"], str):
-        errors.append(f"units[{i}].goal must be a string")
-    if not is_str_list(unit["files"]) or not unit["files"]:
-        errors.append(f"units[{i}].files must be a non-empty list of strings")
-    if not is_str_list(unit["depends_on"]):
-        errors.append(f"units[{i}].depends_on must be a list of strings")
+    if not is_task_id(task["id"], pattern):
+        errors.append(f"tasks[{i}].id must match {pattern}")
+    if not isinstance(task["goal"], str):
+        errors.append(f"tasks[{i}].goal must be a string")
+    if "files" in task and not is_str_list(task["files"]):
+        errors.append(f"tasks[{i}].files must be a list of strings")
+    if not is_str_list(task["depends_on"]):
+        errors.append(f"tasks[{i}].depends_on must be a list of strings")
     return errors
 
 
-def _graph_error(units):
-    dupes = duplicate_ids(units)
+def _graph_error(tasks):
+    dupes = duplicate_ids(tasks)
     if dupes:
-        return f"duplicate unit ids: {dupes}"
-    ids = {u["id"] for u in units}
-    for u in units:
+        return f"duplicate task ids: {dupes}"
+    ids = {u["id"] for u in tasks}
+    for u in tasks:
         unknown = [d for d in u["depends_on"] if d not in ids]
         if unknown:
-            return f"unit '{u['id']}' depends on unknown ids {unknown}"
-    cycle = find_cycle(units)
+            return f"task '{u['id']}' depends on unknown ids {unknown}"
+    cycle = find_cycle(tasks)
     return f"dependency cycle: {' -> '.join(cycle)}" if cycle else None
 
 
-def validate_plan(obj, unit_id_pattern):
+def validate_plan(obj, task_id_pattern):
     """Return (plan, None) if valid, else (None, error message)."""
     if not isinstance(obj, dict):
         return None, "plan must be a JSON object"
-    units = obj.get("units")
-    if not isinstance(units, list) or not units:
-        return None, "'units' must be a non-empty list"
-    errors = [e for i, u in enumerate(units) for e in _unit_errors(i, u, unit_id_pattern)]
+    tasks = obj.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        return None, "'tasks' must be a non-empty list"
+    errors = [e for i, u in enumerate(tasks) for e in _task_errors(i, u, task_id_pattern)]
     if errors:
         return None, "; ".join(errors)
-    clean = [{f: u[f] for f in UNIT_FIELDS} for u in units]
+    clean = [{f: u[f] for f in ("id", "goal", "files", "depends_on") if f in u} for u in tasks]
     error = _graph_error(clean)
-    return (None, error) if error else ({"units": clean}, None)
+    return (None, error) if error else ({"tasks": clean}, None)

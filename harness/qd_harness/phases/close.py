@@ -20,13 +20,13 @@ def write_quote(state):
 
 
 def exec_dag(state):
-    units = [{
-        "unit_id": s.unit_id, "agent": s.agent.name, "planned": s.planned,
+    tasks = [{
+        "task_id": s.task_id, "agent": s.agent.name, "planned": s.planned,
         "spawn_s": s.spawn_s, "finish_s": s.finish_s,
         "realized_depends_on": s.realized_depends_on, "summary": s.summary,
         "status": s.status, "files_written": sorted(set(s.files_written)),
     } for s in state.subagents]
-    dag = {"units": units, "finish_s": state.orchestrator.clock.t,
+    dag = {"tasks": tasks, "finish_s": state.orchestrator.clock.t,
            "status": state.status, "report": state.report}
     if state.error:
         dag["error"] = state.error

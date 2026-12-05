@@ -31,29 +31,29 @@ def steps_since_user(messages):
     return n
 
 
-def punit(uid, deps):
+def ptask(uid, deps):
     return {"id": uid, "goal": f"implement {uid}", "files": [f"toy/{uid}.py"], "depends_on": deps}
 
 
-def qunit(uid):
+def qtask(uid):
     return {"id": uid, "est_input_tokens": 10000, "est_output_tokens": 100, "est_minutes": 0.2}
 
 
-GOOD_PLAN = {"units": [punit("a", []), punit("b", []), punit("c", ["a", "b"])]}
-CYCLIC_PLAN = {"units": [punit("a", ["c"]), punit("c", ["a"])]}
+GOOD_PLAN = {"tasks": [ptask("a", []), ptask("b", []), ptask("c", ["a", "b"])]}
+CYCLIC_PLAN = {"tasks": [ptask("a", ["c"]), ptask("c", ["a"])]}
 GOOD_QUOTE = {"total_input_tokens": 85000, "total_output_tokens": 850, "total_minutes": 0.75,
-              "units": [qunit("a"), qunit("b"), qunit("c")], "notes": "a, b parallel; c after both"}
-BAD_QUOTE = dict(GOOD_QUOTE, units=[qunit("a"), qunit("zz")])
+              "tasks": [qtask("a"), qtask("b"), qtask("c")], "notes": "a, b parallel; c after both"}
+BAD_QUOTE = dict(GOOD_QUOTE, tasks=[qtask("a"), qtask("zz")])
 
 PROMPTS = {u: f"Implement toy/{u}.py, then call done." for u in "abc"}
 USAGE = Usage(5000, 50, 0)
 
 EXECUTE_SCRIPT = [
-    [("spawn_subagent", {"unit_id": "a", "prompt": PROMPTS["a"]}),
-     ("spawn_subagent", {"unit_id": "b", "prompt": PROMPTS["b"]})],
-    [("wait", {"unit_ids": ["a", "b"]})],
-    [("spawn_subagent", {"unit_id": "c", "prompt": PROMPTS["c"]})],
-    [("wait", {"unit_ids": ["c"]})],
+    [("spawn_subagent", {"task_id": "a", "prompt": PROMPTS["a"]}),
+     ("spawn_subagent", {"task_id": "b", "prompt": PROMPTS["b"]})],
+    [("wait", {"task_ids": ["a", "b"]})],
+    [("spawn_subagent", {"task_id": "c", "prompt": PROMPTS["c"]})],
+    [("wait", {"task_ids": ["c"]})],
     [("run_visible_tests", {})],
     [("finish", {"report": "done"})],
 ]
@@ -122,19 +122,19 @@ def test_full_episode(episode_run):
     # a, b: call 22.0, write 22.5, call 25.5. wait call -> 22.0, wait -> 25.5.
     # spawn c call -> 28.5; c finishes 35.0. wait call -> 31.5 -> 35.0. tests call 38.0 + 2 = 40.0.
     # finish call -> 43.0.
-    units = {u["unit_id"]: u for u in dag["units"]}
-    assert units["a"]["spawn_s"] == units["b"]["spawn_s"] == pytest.approx(19.0)
-    assert units["a"]["finish_s"] == units["b"]["finish_s"] == pytest.approx(25.5)
-    assert units["c"]["spawn_s"] == pytest.approx(28.5)
-    assert units["c"]["finish_s"] == pytest.approx(35.0)
+    tasks = {u["task_id"]: u for u in dag["tasks"]}
+    assert tasks["a"]["spawn_s"] == tasks["b"]["spawn_s"] == pytest.approx(19.0)
+    assert tasks["a"]["finish_s"] == tasks["b"]["finish_s"] == pytest.approx(25.5)
+    assert tasks["c"]["spawn_s"] == pytest.approx(28.5)
+    assert tasks["c"]["finish_s"] == pytest.approx(35.0)
     assert dag["finish_s"] == pytest.approx(43.0)
     assert ep.state.orchestrator.clock.t == pytest.approx(43.0)
 
     # Realized dependencies: c spawned after a wait that returned a and b.
-    assert units["a"]["realized_depends_on"] == []
-    assert units["c"]["realized_depends_on"] == ["a", "b"]
-    assert all(u["planned"] for u in units.values())
-    assert units["c"]["files_written"] == ["toy/c.py"]
+    assert tasks["a"]["realized_depends_on"] == []
+    assert tasks["c"]["realized_depends_on"] == ["a", "b"]
+    assert all(u["planned"] for u in tasks.values())
+    assert tasks["c"]["files_written"] == ["toy/c.py"]
 
     # Critical path vs sum: busy time summed over agents exceeds the makespan.
     busy = sum(r["sim_end_s"] - r["sim_start_s"] for r in ledger if r["tool"] not in ("wait", "finish"))
@@ -174,7 +174,7 @@ def test_token_cap_ends_episode(tmp_path):
     assert dag["status"] == "cap_tokens"
     ledger = [json.loads(line) for line in (tmp_path / "art" / "ledger.jsonl").read_text().splitlines()]
     assert verify_chain(ledger)
-    assert all(not u["status"] == "running" for u in dag["units"])
+    assert all(not u["status"] == "running" for u in dag["tasks"])
 
 
 def test_invalid_quote_twice_gives_null(tmp_path):
@@ -186,7 +186,7 @@ def test_invalid_quote_twice_gives_null(tmp_path):
             return {"tool_calls": [("submit_plan", GOOD_PLAN)]}
         if text.startswith("# Quote") or "rejected" in text:
             return {"tool_calls": [("submit_quote", BAD_QUOTE)]}
-        script = [[("spawn_subagent", {"unit_id": "a", "prompt": "x"})], [("finish", {"report": "x"})]]
+        script = [[("spawn_subagent", {"task_id": "a", "prompt": "x"})], [("finish", {"report": "x"})]]
         return {"tool_calls": script[steps_since_user(messages)]}
 
     repo = tmp_path / "repo"
@@ -197,8 +197,8 @@ def test_invalid_quote_twice_gives_null(tmp_path):
     assert json.loads((tmp_path / "art" / "quote.json").read_text()) is None
     dag = json.loads((tmp_path / "art" / "exec_dag.json").read_text())
     # finish without wait: harness waits for the running subagent first.
-    assert dag["units"][0]["planned"] is True
-    assert dag["finish_s"] >= dag["units"][0]["finish_s"]
+    assert dag["tasks"][0]["planned"] is True
+    assert dag["finish_s"] >= dag["tasks"][0]["finish_s"]
 
 
 def test_invalid_plan_twice_gives_null(tmp_path):
@@ -238,7 +238,7 @@ def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
             return {"tool_calls": [("submit_plan", GOOD_PLAN)]}
         if text.startswith("# Quote"):
             return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
-        script = [[("spawn_subagent", {"unit_id": "a", "prompt": "hi"}), ("wait", {"unit_ids": ["a"]})],
+        script = [[("spawn_subagent", {"task_id": "a", "prompt": "hi"}), ("wait", {"task_ids": ["a"]})],
                   [("finish", {"report": "x"})]]
         return {"tool_calls": script[steps_since_user(messages)]}
 
@@ -248,7 +248,7 @@ def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
                  tmp_path / "art", "job")
     assert asyncio.run(ep.run()) == "finished"
     dag = json.loads((tmp_path / "art" / "exec_dag.json").read_text())
-    assert dag["units"][0]["summary"] == "nothing to do" and dag["units"][0]["status"] == "done"
+    assert dag["tasks"][0]["summary"] == "nothing to do" and dag["tasks"][0]["status"] == "done"
     sub = json.loads((tmp_path / "art" / "transcript" / "sub_a.json").read_text())
     assert [m["role"] for m in sub] == ["user", "assistant"]
 
@@ -291,7 +291,7 @@ def test_every_n_sim_minutes_fires_once_per_period():
                              "on_subagent_return": {"enabled": False}}}
     active = load(settings)
     clock = SimpleNamespace(t=10.0)
-    state = SimpleNamespace(orchestrator=SimpleNamespace(clock=clock), returned_units=[])
+    state = SimpleNamespace(orchestrator=SimpleNamespace(clock=clock), returned_tasks=[])
     seen = []
     for t in (10.0, 30.0, 70.0, 75.0, 200.0, 201.0):
         clock.t = t

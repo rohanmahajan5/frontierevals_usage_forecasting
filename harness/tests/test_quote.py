@@ -2,7 +2,7 @@ from qd_harness.config import load_config
 from qd_harness.plan_validation import validate_plan as _validate_plan
 from qd_harness.quote_validation import validate_quote
 
-PATTERN = load_config()["harness"]["unit_id_pattern"]
+PATTERN = load_config()["harness"]["task_id_pattern"]
 
 
 def validate_plan(obj):
@@ -17,11 +17,11 @@ def qu(uid):
     return {"id": uid, "est_input_tokens": 1000, "est_output_tokens": 100, "est_minutes": 1}
 
 
-def q(units, **kw):
-    return {"total_input_tokens": 5000, "total_output_tokens": 500, "total_minutes": 5.0, "units": units, **kw}
+def q(tasks, **kw):
+    return {"total_input_tokens": 5000, "total_output_tokens": 500, "total_minutes": 5.0, "tasks": tasks, **kw}
 
 
-PLAN = {"units": [pu("a"), pu("b", ["a"])]}
+PLAN = {"tasks": [pu("a"), pu("b", ["a"])]}
 
 
 def test_valid_plan():
@@ -29,17 +29,24 @@ def test_valid_plan():
     assert err is None and plan == PLAN
 
 
+def test_plan_files_optional():
+    no_files = {"id": "a", "goal": "g", "depends_on": []}
+    plan, err = validate_plan({"tasks": [no_files, pu("b", files=[])]})
+    assert err is None and plan["tasks"][0] == no_files and plan["tasks"][1]["files"] == []
+
+
 def test_plan_errors():
     cases = [
-        {"units": []},
-        {"units": [pu("a"), pu("a")]},
-        {"units": [pu("a", ["zzz"])]},
-        {"units": [pu("a", ["a"])]},
-        {"units": [pu("a", ["b"]), pu("b", ["c"]), pu("c", ["a"])]},
-        {"units": [pu("a", files=[])]},
-        {"units": [pu("bad id/x")]},
-        {"units": [pu("a\n")]},
-        {"units": [{"id": "a"}]},
+        {"tasks": []},
+        {"tasks": [pu("a"), pu("a")]},
+        {"tasks": [pu("a", ["zzz"])]},
+        {"tasks": [pu("a", ["a"])]},
+        {"tasks": [pu("a", ["b"]), pu("b", ["c"]), pu("c", ["a"])]},
+        {"tasks": [pu("a", files="a.py")]},
+        {"tasks": [pu("a", files=[1])]},
+        {"tasks": [pu("bad id/x")]},
+        {"tasks": [pu("a\n")]},
+        {"tasks": [{"id": "a"}]},
         "not a dict",
     ]
     for case in cases:

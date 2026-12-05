@@ -82,7 +82,7 @@ def test_every_tool_has_schema_and_time_class():
     assert "edit" in phase_tools["subagent"]
     spec = specs(["edit"])[0]["function"]
     assert spec["parameters"]["required"] == ["path", "old_string", "new_string"]
-    assert specs(["spawn_subagent"])[0]["function"]["parameters"]["required"] == ["unit_id", "prompt"]
+    assert specs(["spawn_subagent"])[0]["function"]["parameters"]["required"] == ["task_id", "prompt"]
     classes = {t: timing.time_class(CFG, t) for t in TOOLS}
     assert classes["edit"] == timing.CHEAP
     # scorer: ZERO_TIME_TOOLS / JUMP_TOOLS / measured; every other tool is CHEAP_TOOL_S

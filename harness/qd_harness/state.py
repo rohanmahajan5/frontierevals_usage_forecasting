@@ -17,7 +17,7 @@ class Agent:
 
 @dataclass
 class Subagent:
-    unit_id: str
+    task_id: str
     agent: Agent
     planned: bool
     spawn_s: float
@@ -42,7 +42,7 @@ class EpisodeState:
     orchestrator: Agent
     fixed_tool_seconds: float = None
     subagents: list = field(default_factory=list)
-    returned_units: list = field(default_factory=list)
+    returned_tasks: list = field(default_factory=list)
     subagent_returns: int = 0
     plan: dict = None
     plan_error: str = None
@@ -67,8 +67,8 @@ class EpisodeState:
     def tools_for(self, role):
         return self.settings["phase_tools"][role]
 
-    def latest_sub(self, unit_id):
-        matches = [s for s in self.subagents if s.unit_id == unit_id]
+    def latest_sub(self, task_id):
+        matches = [s for s in self.subagents if s.task_id == task_id]
         return matches[-1] if matches else None
 
     def abort(self, reason):

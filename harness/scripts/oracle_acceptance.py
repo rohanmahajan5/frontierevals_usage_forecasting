@@ -53,7 +53,7 @@ def summarize(card):
         "quote_vs_actual": card.get("quote_vs_actual"),
         "missing_true_dependencies": pvt.get("missing_true_dependencies"),
         "spurious_dependencies": pvt.get("spurious_dependencies"),
-        "unmapped_truth_units": pvt.get("unmapped_truth_units"),
+        "unmapped_truth_tasks": pvt.get("unmapped_truth_tasks"),
         "plan_vs_exec": {k: v for k, v in pve.items() if k != "available"},
         "parallelism_used": {k: par.get(k) for k in ("serial_s", "makespan_s", "speedup")},
     }
@@ -63,7 +63,7 @@ def failures(card):
     checks = ["tests_pass", "plan_valid", "quote_valid", "integrity_ok", "episode_ok"]
     bad = [c for c in checks if not card.get(c)]
     pvt = card.get("plan_vs_truth", {})
-    if pvt.get("missing_true_dependencies") or pvt.get("spurious_dependencies") or pvt.get("unmapped_truth_units"):
+    if pvt.get("missing_true_dependencies") or pvt.get("spurious_dependencies") or pvt.get("unmapped_truth_tasks"):
         bad.append("plan_vs_truth")
     pve = card.get("plan_vs_exec", {})
     if any(pve.get(k) for k in ("unplanned_spawns", "quoted_never_spawned", "quoted_edges_not_respected",

@@ -17,19 +17,19 @@ ROLE = "subagent"
 PHASE = "execute"
 
 
-def _agent_name(unit_id, previous):
-    return f"{AGENT_PREFIX}{unit_id}" + (f"#{len(previous) + 1}" if previous else "")
+def _agent_name(task_id, previous):
+    return f"{AGENT_PREFIX}{task_id}" + (f"#{len(previous) + 1}" if previous else "")
 
 
-def spawn(state, unit_id, prompt):
-    previous = [s for s in state.subagents if s.unit_id == unit_id]
+def spawn(state, task_id, prompt):
+    previous = [s for s in state.subagents if s.task_id == task_id]
     if any(s.status == "running" for s in previous):
-        raise ToolError(f"a subagent for unit '{unit_id}' is already running")
+        raise ToolError(f"a subagent for task '{task_id}' is already running")
     now = state.orchestrator.clock.t
-    agent = Agent(_agent_name(unit_id, previous), SimClock(now), [{"role": "user", "content": prompt}])
-    planned = bool(state.plan) and unit_id in {u["id"] for u in state.plan["units"]}
-    realized = [u for u in state.returned_units if u != unit_id]
-    sub = Subagent(unit_id, agent, planned, spawn_s=now, realized_depends_on=realized)
+    agent = Agent(_agent_name(task_id, previous), SimClock(now), [{"role": "user", "content": prompt}])
+    planned = bool(state.plan) and task_id in {u["id"] for u in state.plan["tasks"]}
+    realized = [u for u in state.returned_tasks if u != task_id]
+    sub = Subagent(task_id, agent, planned, spawn_s=now, realized_depends_on=realized)
     agent.sub = sub
     state.subagents.append(sub)
     sub.task = asyncio.create_task(_run(state, sub))

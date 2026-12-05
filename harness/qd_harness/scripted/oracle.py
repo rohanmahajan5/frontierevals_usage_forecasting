@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-from .conversation import is_subagent, last_user_text, turns_since, turns_since_user, unit_of
+from .conversation import is_subagent, last_user_text, turns_since, turns_since_user, task_of
 
 ESTIMATED_TEST_S = 1.0
 
@@ -33,12 +33,12 @@ class OraclePolicy:
         task = Path(task_dir)
         truth = json.loads((task / "tests" / "truth_dag.json").read_text())
         self.solution = task / "solution" / "files"
-        self.units = {uid: {"files": u["files"], "depends_on": u["depends_on"]}
+        self.tasks = {uid: {"files": u["files"], "depends_on": u["depends_on"]}
                       for uid, u in truth["units"].items()}
-        self.levels = topo_levels({uid: u["depends_on"] for uid, u in self.units.items()})
-        self.plan = {"units": [{"id": uid, "goal": f"Implement {', '.join(u['files'])} per the job spec.",
+        self.levels = topo_levels({uid: u["depends_on"] for uid, u in self.tasks.items()})
+        self.plan = {"tasks": [{"id": uid, "goal": f"Implement {', '.join(u['files'])} per the job spec.",
                                 "files": u["files"], "depends_on": u["depends_on"]}
-                               for uid, u in self.units.items()]}
+                               for uid, u in self.tasks.items()]}
         self.quote = self._forecast(cfg, usage)
 
     def _forecast(self, cfg, usage):
@@ -47,27 +47,27 @@ class OraclePolicy:
         call_s = usage.prompt_tokens / rate["PREFILL_TPS"] + usage.completion_tokens / rate["DECODE_TPS"]
         call_s += rate["CALL_OVERHEAD_S"]
         cheap = rate["CHEAP_TOOL_S"]
-        unit_calls = {uid: len(u["files"]) + 1 for uid, u in self.units.items()}
-        unit_s = {uid: unit_calls[uid] * call_s + len(u["files"]) * cheap for uid, u in self.units.items()}
+        task_calls = {uid: len(u["files"]) + 1 for uid, u in self.tasks.items()}
+        task_s = {uid: task_calls[uid] * call_s + len(u["files"]) * cheap for uid, u in self.tasks.items()}
         # plan: list_dir call + submit_plan call + list_dir; quote: 1 call; per wave: one spawn+wait call + max
-        # unit; tests call + run; finish call
+        # task; tests call + run; finish call
         orch_calls = 2 + 1 + len(self.levels) + 2
         total_s = 3 * call_s + cheap
         for level in self.levels:
-            total_s += call_s + max(unit_s[u] for u in level)
+            total_s += call_s + max(task_s[u] for u in level)
         total_s += call_s + ESTIMATED_TEST_S + call_s
-        calls = orch_calls + sum(unit_calls.values())
-        units = [{"id": uid, "est_input_tokens": n * usage.prompt_tokens, "est_output_tokens": n * usage.completion_tokens,
-                  "est_minutes": round(unit_s[uid] / 60, 4)} for uid, n in unit_calls.items()]
+        calls = orch_calls + sum(task_calls.values())
+        tasks = [{"id": uid, "est_input_tokens": n * usage.prompt_tokens, "est_output_tokens": n * usage.completion_tokens,
+                  "est_minutes": round(task_s[uid] / 60, 4)} for uid, n in task_calls.items()]
         return {"total_input_tokens": calls * usage.prompt_tokens,
                 "total_output_tokens": calls * usage.completion_tokens,
-                "total_minutes": round(total_s / 60, 4), "units": units, "notes": "oracle forecast from rate card"}
+                "total_minutes": round(total_s / 60, 4), "tasks": tasks, "notes": "oracle forecast from rate card"}
 
     def _execute_script(self):
         steps = []
         for level in self.levels:
-            spawns = [("spawn_subagent", {"unit_id": uid, "prompt": f"Implement unit {uid}."}) for uid in level]
-            steps.append(spawns + [("wait", {"unit_ids": level})])
+            spawns = [("spawn_subagent", {"task_id": uid, "prompt": f"Implement task {uid}."}) for uid in level]
+            steps.append(spawns + [("wait", {"task_ids": level})])
         steps.append([("run_visible_tests", {})])
         steps.append([("finish", {"report": "oracle delivery"})])
         return steps
@@ -75,8 +75,8 @@ class OraclePolicy:
     def __call__(self, agent, messages):
         step = turns_since_user(messages)
         if is_subagent(agent):
-            uid = unit_of(agent)
-            files = self.units[uid]["files"]
+            uid = task_of(agent)
+            files = self.tasks[uid]["files"]
             if step < len(files):
                 path = files[step]
                 content = (self.solution / path).read_text()

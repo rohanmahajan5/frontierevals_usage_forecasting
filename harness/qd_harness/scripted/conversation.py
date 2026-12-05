@@ -31,5 +31,5 @@ def is_subagent(agent):
     return agent.startswith(AGENT_PREFIX)
 
 
-def unit_of(agent):
+def task_of(agent):
     return agent.split(":", 1)[1].split("#", 1)[0]
