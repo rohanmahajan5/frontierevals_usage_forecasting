@@ -52,3 +52,15 @@ def test_task_without_scorecard_counts_as_zero(tmp_path):
     rows = analyze.load([("m", model)])
     assert sorted(r["task_id"] for r in rows) == ["errored", "ok"]
     assert analyze.per_model(rows)[0]["mean_reward"] == 0.5
+
+
+def test_scorecardless_task_counted_per_run(tmp_path):
+    sys.path.insert(0, str(ROOT / "analysis"))
+    import analyze
+
+    first, second = tmp_path / "r1", tmp_path / "r2"
+    (first / "t" / "verifier_output").mkdir(parents=True)
+    (first / "t" / "verifier_output" / "scorecard.json").write_text(json.dumps({"reward": 1.0, "task_id": "t"}))
+    (second / "t" / "agent_output").mkdir(parents=True)
+    rows = analyze.load([("m", first), ("m", second)])
+    assert [r["reward"] for r in rows] == [1.0, 0.0]
