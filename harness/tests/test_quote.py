@@ -44,6 +44,8 @@ def test_plan_errors():
         {"tasks": [pu("a", ["b"]), pu("b", ["c"]), pu("c", ["a"])]},
         {"tasks": [pu("a", files="a.py")]},
         {"tasks": [pu("a", files=[1])]},
+        {"tasks": [dict(pu("a"), id=1)]},
+        {"tasks": [pu("a"), pu("b", [1])]},
         {"tasks": [pu("bad id/x")]},
         {"tasks": [pu("a\n")]},
         {"tasks": [{"id": "a"}]},
@@ -71,6 +73,7 @@ def test_quote_errors():
         q([qu("a"), qu("b")], total_input_tokens="1"),
         q([qu("a"), dict(qu("b"), est_minutes=-1)]),
         q([qu("a"), qu("b")], notes=3),
+        q([qu("a"), dict(qu("b"), id=2)]),
         "not a dict",
     ]
     for case in cases:
