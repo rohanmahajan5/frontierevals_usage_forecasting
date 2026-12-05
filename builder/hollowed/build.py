@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import ast
 import copy as copymod
+import hashlib
 import io
 import json
 import os
@@ -39,6 +40,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -124,13 +126,22 @@ def clone(url: str, ref: str, dest: Path) -> Path:
     return dest
 
 
+def source_key(*parts: str) -> str:
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:12]
+
+
 def extract_archive(url: str, dest: Path) -> Path:
     """Download and unpack an sdist; return its top directory."""
     if not dest.exists():
         with urllib.request.urlopen(url, timeout=60) as response:
             data = response.read()
-        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-            tar.extractall(dest.with_name(dest.name + ".partial"), filter="data")
+        partial = dest.with_name(dest.name + ".partial")
+        if zipfile.is_zipfile(io.BytesIO(data)):
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                archive.extractall(partial)
+        else:
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                tar.extractall(partial, filter="data")
         dest.with_name(dest.name + ".partial").rename(dest)
     (top,) = [p for p in dest.iterdir() if p.is_dir()] or [dest]
     return top
@@ -186,7 +197,8 @@ def find_tests(project: Path, upstream: Path) -> Path:
 
 
 def same_tree(a: Path, b: Path) -> bool:
-    files = lambda d: {p.relative_to(d): p.read_bytes() for p in d.rglob("*.py")}
+    files = lambda d: {p.relative_to(d): p.read_bytes() for p in d.rglob("*")
+                       if p.is_file() and "__pycache__" not in p.parts}
     return files(a) == files(b)
 
 
@@ -196,7 +208,7 @@ def license_of(meta: dict | None, upstream: Path) -> str:
     info = (meta or {}).get("info", {})
     for text in [info.get("license_expression"), (info.get("license") or "")[:60]] + [
             c.split("::")[-1].strip() for c in info.get("classifiers", []) if c.startswith("License ::")]:
-        if text and any(k.lower() in text.lower() for k in PERMISSIVE):
+        if text and permissive(text):
             return text.strip()
     for path in license_files(upstream):
         head = path.read_text(errors="ignore")[:2000]
@@ -205,6 +217,14 @@ def license_of(meta: dict | None, upstream: Path) -> str:
             if marker in head:
                 return name
     raise Rejected("no MIT/BSD/Apache licence found in the metadata or licence file")
+
+
+def permissive(text: str) -> bool:
+    """Every AND-ed term of a licence expression has a permissive alternative."""
+    terms = re.split(r"\s+AND\s+", text.strip(), flags=re.I)
+    alternatives = lambda term: re.split(r"\s+OR\s+", term.strip("() "), flags=re.I)
+    ok = lambda alt: "GPL" not in alt.upper() and any(k.lower() in alt.lower() for k in PERMISSIVE)
+    return all(any(ok(alt) for alt in alternatives(term)) for term in terms)
 
 
 def license_files(root: Path) -> list[Path]:
@@ -234,8 +254,12 @@ def check_python_version(meta: dict | None, project: Path) -> None:
     spec = (meta or {}).get("info", {}).get("requires_python") or ""
     if not spec and (project / "pyproject.toml").exists():
         spec = pyproject_field(project, "requires-python") or ""
+    minor = int(IMAGE_PYTHON.split(".")[1])
     lower = re.search(r">=\s*3\.(\d+)", spec)
-    if lower and int(lower.group(1)) > int(IMAGE_PYTHON.split(".")[1]):
+    below = re.search(r"<\s*3\.(\d+)", spec)
+    at_most = re.search(r"<=\s*3\.(\d+)", spec)
+    if ((lower and int(lower.group(1)) > minor) or (below and int(below.group(1)) <= minor)
+            or (at_most and int(at_most.group(1)) < minor)):
         raise Rejected(f"requires Python {spec}; the task image is Python {IMAGE_PYTHON}")
 
 
@@ -308,11 +332,14 @@ def make_venv(dest: Path, dists: list[str]) -> tuple[Path, list[str]]:
         subprocess.run([image_python(), "-m", "venv", str(dest)], check=True)
     pip = [str(dest / "bin" / "python"), "-m", "pip", "install", "-q", "--disable-pip-version-check"]
     subprocess.run([*pip, PYTEST], check=True)
-    pinned = [PYTEST]
+    installed = []
     for dist in dists:
         if subprocess.run([*pip, dist], capture_output=True).returncode != 0:
             print(f"  note: could not install {dist!r} (import name without a matching distribution)")
             continue
+        installed.append(dist)
+    pinned = [PYTEST]
+    for dist in installed:  # read after all installs: a later one may change an earlier pin
         version = subprocess.run([str(dest / "bin" / "python"), "-c",
                                   f"import importlib.metadata as m; print(m.version({dist!r}))"],
                                  capture_output=True, text=True).stdout.strip()
@@ -330,14 +357,14 @@ def resolve(spec: str, tests_from: str | None, cache: Path) -> tuple[dict, Path]
     meta, project_meta = http_json(f"https://pypi.org/pypi/{name}/{version}/json"), http_json(f"https://pypi.org/pypi/{name}/json")
     work = cache / f"{normalize(name)}-{version}"
     sdist_url = next((u["url"] for u in (meta or {}).get("urls", []) if u["packagetype"] == "sdist"), None)
-    sdist = extract_archive(sdist_url, work / "sdist") if sdist_url else None
+    sdist = extract_archive(sdist_url, work / f"sdist-{source_key(sdist_url)}") if sdist_url else None
     repo = tests_from or override.get("repo") or repo_from_metadata(meta)
     notes = []
     if repo and re.search(r"\.(tar\.gz|tgz|zip)$", repo):
-        upstream, ref = extract_archive(repo, work / "tests-archive"), "sdist"
+        upstream, ref = extract_archive(repo, work / f"tests-archive-{source_key(repo)}"), "sdist"
     elif repo:
         ref = override.get("ref") or release_ref(repo, name, version)
-        upstream = clone(repo, ref, work / "git")
+        upstream = clone(repo, ref, work / f"git-{source_key(repo, ref)}")
         if ref == "HEAD":
             notes.append("The repository has no release tag; the default branch was used.")
     elif sdist:
@@ -890,7 +917,7 @@ def main() -> None:
     failed = []
     for spec, tests_from in jobs:
         try:
-            build(spec, tests_from, args.cache)
+            build(spec, tests_from, args.cache.resolve())
         except Rejected as reason:
             print(f"REJECTED {spec}: {reason}")
             failed.append(spec)
