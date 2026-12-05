@@ -60,13 +60,13 @@ def diamond_episode():
 
 
 def plan_for(deps):
-    return {"units": [{"id": u, "goal": u, "files": [f"tabkit/{u}.py"], "depends_on": d} for u, d in deps.items()]}
+    return {"tasks": [{"id": u, "goal": u, "files": [f"tabkit/{u}.py"], "depends_on": d} for u, d in deps.items()]}
 
 
 def quote_for(minutes, input_tokens, output_tokens, unit_minutes=1.0):
-    units = [{"id": u, "est_input_tokens": input_tokens / 4, "est_output_tokens": output_tokens / 4,
+    tasks = [{"id": u, "est_input_tokens": input_tokens / 4, "est_output_tokens": output_tokens / 4,
               "est_minutes": unit_minutes} for u in ["reader", "coerce", "clean", "report"]]
-    return {"units": units, "total_input_tokens": input_tokens, "total_output_tokens": output_tokens,
+    return {"tasks": tasks, "total_input_tokens": input_tokens, "total_output_tokens": output_tokens,
             "total_minutes": minutes, "notes": ""}
 
 
@@ -85,7 +85,7 @@ def setup(tmp_path, quote, junit_ok=True, plan=None):
     led.write(art / "ledger.jsonl")
     (art / "plan.json").write_text(json.dumps(plan or plan_for(DIAMOND)))
     (art / "quote.json").write_text(json.dumps(quote))
-    (art / "exec_dag.json").write_text(json.dumps({"status": "finished", "units": [], "finish_s": led.clock["orchestrator"]}))
+    (art / "exec_dag.json").write_text(json.dumps({"status": "finished", "tasks": [], "finish_s": led.clock["orchestrator"]}))
     junit = tmp_path / "junit"
     junit.mkdir()
     for name, count in COUNTS.items():
@@ -168,8 +168,8 @@ def test_failed_tests_and_invalid_quote(tmp_path):
 
 def test_quote_units_must_match_plan():
     quote = quote_for(10, 1000, 100)
-    quote["units"] = quote["units"][:3]
-    assert "quote unit ids must match the plan's unit ids exactly" in scorer.validate_quote(quote, plan_for(DIAMOND))
+    quote["tasks"] = quote["tasks"][:3]
+    assert "quote task ids must match the plan's task ids exactly" in scorer.validate_quote(quote, plan_for(DIAMOND))
 
 
 def test_collection_error_and_missing_report_keep_full_denominator(tmp_path):
@@ -181,6 +181,18 @@ def test_collection_error_and_missing_report_keep_full_denominator(tmp_path):
     lost = COUNTS["test_coerce.py"] + COUNTS["test_report.py"]
     assert card["tests_pass"] is False
     assert card["tests_pass_fraction"] == (sum(COUNTS.values()) - lost) / sum(COUNTS.values())
+
+
+def test_plan_without_files_maps_by_name(tmp_path):
+    _, quote = exact_quote()
+    plan = plan_for({"reader": [], "coerce": [], "clean": ["reader"], "report": ["coerce", "clean"]})
+    for task in plan["tasks"]:
+        del task["files"]
+    assert scorer.validate_plan(plan) == []
+    art, junit, _ = setup(tmp_path, quote, plan=plan)
+    pvt = scorer.score(TASK, junit, art)["plan_vs_truth"]
+    assert pvt["unmapped_truth_units"] == []
+    assert pvt["missing_true_dependencies"] == [["coerce", "reader"]]
 
 
 def test_cycle_rejected():
@@ -221,17 +233,17 @@ def test_bad_wait_jump_flagged(tmp_path):
 def test_capped_episode_flagged(tmp_path):
     _, quote = exact_quote()
     art, junit, _ = setup(tmp_path, quote)
-    (art / "exec_dag.json").write_text(json.dumps({"status": "cap_tokens", "units": []}))
+    (art / "exec_dag.json").write_text(json.dumps({"status": "cap_tokens", "tasks": []}))
     card = scorer.score(TASK, junit, art)
     assert card["episode_ok"] is False
 
 
 def test_plan_vs_exec_ignores_transitively_quoted_edges():
-    plan = {"units": [{"id": "a", "depends_on": []}, {"id": "b", "depends_on": ["a"]},
+    plan = {"tasks": [{"id": "a", "depends_on": []}, {"id": "b", "depends_on": ["a"]},
                        {"id": "c", "depends_on": ["b"]}, {"id": "d", "depends_on": []}]}
-    dag = {"units": [{"unit_id": "a", "realized_depends_on": []},
-                     {"unit_id": "b", "realized_depends_on": ["a"]},
-                     {"unit_id": "c", "realized_depends_on": ["a", "b", "d"]},
-                     {"unit_id": "d", "realized_depends_on": ["a"]}]}
+    dag = {"tasks": [{"task_id": "a", "realized_depends_on": []},
+                     {"task_id": "b", "realized_depends_on": ["a"]},
+                     {"task_id": "c", "realized_depends_on": ["a", "b", "d"]},
+                     {"task_id": "d", "realized_depends_on": ["a"]}]}
     result = scorer.plan_vs_exec(plan, dag)
     assert result["extra_realized_edges"] == [["c", "d"], ["d", "a"]]

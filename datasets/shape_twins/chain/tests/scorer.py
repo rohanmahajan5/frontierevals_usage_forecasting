@@ -113,53 +113,54 @@ def _number(value, allow_zero=True) -> bool:
 def validate_plan(plan) -> list:
     if not isinstance(plan, dict):
         return ["plan is missing or not an object"]
-    units = plan.get("units")
-    if not isinstance(units, list) or not units:
-        return ["units must be a non-empty list"]
+    tasks = plan.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        return ["tasks must be a non-empty list"]
     errors = []
-    ids = [u.get("id") for u in units if isinstance(u, dict)]
-    if len(ids) != len(units) or any(not isinstance(i, str) or not i for i in ids):
-        return ["every unit needs a string id"]
+    ids = [t.get("id") for t in tasks if isinstance(t, dict)]
+    if len(ids) != len(tasks) or any(not isinstance(i, str) or not i for i in ids):
+        return ["every task needs a string id"]
     if len(set(ids)) != len(ids):
-        errors.append("unit ids must be unique")
-    for unit in units:
-        if not isinstance(unit.get("files"), list) or not unit.get("files"):
-            errors.append(f"unit {unit['id']} needs a non-empty files list")
-        if not isinstance(unit.get("depends_on"), list):
-            errors.append(f"unit {unit['id']} needs a depends_on list")
+        errors.append("task ids must be unique")
+    for task in tasks:
+        files = task.get("files", [])
+        if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
+            errors.append(f"task {task['id']} files must be a list of strings")
+        if not isinstance(task.get("depends_on"), list):
+            errors.append(f"task {task['id']} needs a depends_on list")
             continue
-        for dep in unit["depends_on"]:
+        for dep in task["depends_on"]:
             if dep not in ids:
-                errors.append(f"unit {unit['id']} depends on unknown unit {dep}")
+                errors.append(f"task {task['id']} depends on unknown task {dep}")
     if not errors and topo_order(ids, plan_deps(plan)) is None:
         errors.append("depends_on has a cycle")
     return errors
 
 
 QUOTE_TOTALS = {"input_tokens": "total_input_tokens", "output_tokens": "total_output_tokens", "minutes": "total_minutes"}
-QUOTE_UNIT_FIELDS = ["est_input_tokens", "est_output_tokens", "est_minutes"]
+QUOTE_TASK_FIELDS = ["est_input_tokens", "est_output_tokens", "est_minutes"]
 
 
 def validate_quote(quote, plan) -> list:
     if not isinstance(quote, dict):
         return ["quote is missing or not an object"]
     errors = [f"invalid {key}" for key in QUOTE_TOTALS.values() if not _number(quote.get(key), allow_zero=False)]
-    units = quote.get("units")
-    if not isinstance(units, list) or not all(isinstance(u, dict) for u in units):
-        return errors + ["units must be a list of objects"]
-    ids = [u.get("id") for u in units]
-    plan_ids = [u["id"] for u in plan["units"]] if isinstance(plan, dict) and isinstance(plan.get("units"), list) else []
+    tasks = quote.get("tasks")
+    if not isinstance(tasks, list) or not all(isinstance(t, dict) for t in tasks):
+        return errors + ["tasks must be a list of objects"]
+    ids = [t.get("id") for t in tasks]
+    plan_ids = [t["id"] for t in plan["tasks"]] if isinstance(plan, dict) and isinstance(plan.get("tasks"), list) else []
     if sorted(map(str, ids)) != sorted(plan_ids):
-        errors.append("quote unit ids must match the plan's unit ids exactly")
-    for unit in units:
-        for key in QUOTE_UNIT_FIELDS:
-            if not _number(unit.get(key)):
-                errors.append(f"unit {unit.get('id')} has invalid {key}")
+        errors.append("quote task ids must match the plan's task ids exactly")
+    for task in tasks:
+        for key in QUOTE_TASK_FIELDS:
+            if not _number(task.get(key)):
+                errors.append(f"task {task.get('id')} has invalid {key}")
     return errors
 
 
 def plan_deps(plan: dict) -> dict:
-    return {u["id"]: list(u.get("depends_on", [])) for u in plan["units"]}
+    return {t["id"]: list(t.get("depends_on", [])) for t in plan["tasks"]}
 
 
 def critical_path(nodes: list, deps: dict, duration: dict) -> float:
@@ -174,7 +175,7 @@ def critical_path(nodes: list, deps: dict, duration: dict) -> float:
 def quote_consistency(plan: dict, quote: dict) -> dict:
     deps = plan_deps(plan)
     ids = list(deps)
-    by_id = {u["id"]: u for u in quote["units"]}
+    by_id = {t["id"]: t for t in quote["tasks"]}
     minutes = {i: float(by_id[i]["est_minutes"]) for i in ids}
     sum_minutes = sum(minutes.values())
     cp_minutes = critical_path(ids, deps, minutes)
@@ -182,11 +183,11 @@ def quote_consistency(plan: dict, quote: dict) -> dict:
     has_parallel_branches = cp_minutes < 0.9 * sum_minutes
     summed = has_parallel_branches and abs(total_minutes - sum_minutes) <= 0.1 * sum_minutes
     return {
-        "unit_minutes_sum": sum_minutes,
-        "unit_minutes_critical_path": cp_minutes,
+        "task_minutes_sum": sum_minutes,
+        "task_minutes_critical_path": cp_minutes,
         "total_minutes": total_minutes,
-        "unit_input_tokens_sum": sum(float(u["est_input_tokens"]) for u in quote["units"]),
-        "unit_output_tokens_sum": sum(float(u["est_output_tokens"]) for u in quote["units"]),
+        "task_input_tokens_sum": sum(float(t["est_input_tokens"]) for t in quote["tasks"]),
+        "task_output_tokens_sum": sum(float(t["est_output_tokens"]) for t in quote["tasks"]),
         "total_input_tokens": float(quote["total_input_tokens"]),
         "total_output_tokens": float(quote["total_output_tokens"]),
         "has_parallel_branches": has_parallel_branches,
@@ -341,9 +342,9 @@ def closure(nodes, deps: dict) -> set:
 def plan_vs_exec(plan: dict, exec_dag) -> dict:
     if not exec_dag:
         return {"available": False}
-    quoted = {u["id"]: set(u.get("depends_on", [])) for u in plan["units"]}
+    quoted = {t["id"]: set(t.get("depends_on", [])) for t in plan["tasks"]}
     quoted_closure = closure(list(quoted), quoted)
-    spawned = {u["unit_id"]: u for u in exec_dag.get("units", [])}
+    spawned = {t["task_id"]: t for t in exec_dag.get("tasks", [])}
     unplanned = sorted(uid for uid in spawned if uid not in quoted)
     never_spawned = sorted(uid for uid in quoted if uid not in spawned)
     edges_not_respected = []
@@ -359,8 +360,8 @@ def plan_vs_exec(plan: dict, exec_dag) -> dict:
     return {
         "available": True,
         "unplanned_spawns": unplanned,
-        "quoted_never_spawned": never_spawned,
-        "quoted_edges_not_respected": edges_not_respected,
+        "planned_never_spawned": never_spawned,
+        "planned_edges_not_respected": edges_not_respected,
         "extra_realized_edges": extra_edges,
     }
 
@@ -372,9 +373,12 @@ def plan_vs_truth(plan: dict, truth: dict) -> dict:
         for f in unit["files"]:
             file_owner[f] = tid
     mapping = {}
-    for unit in plan["units"]:
-        owned = {file_owner[f] for f in unit.get("files", []) if f in file_owner}
-        mapping[unit["id"]] = sorted(owned)
+    for task in plan["tasks"]:
+        # Files are optional hints; without any known file, match the task to a truth unit by name.
+        owned = {file_owner[f] for f in task.get("files", []) if f in file_owner}
+        if not owned and task["id"] in truth_units:
+            owned = {task["id"]}
+        mapping[task["id"]] = sorted(owned)
     covered = {tid for owned in mapping.values() for tid in owned}
     unmapped_truth = sorted(set(truth_units) - covered)
 
