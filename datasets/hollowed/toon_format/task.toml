@@ -1,18 +1,39 @@
-version = "1.0"
+# Harbor/Valkyrie task.toml template for Quote-and-Deliver tasks.
+# See docs/platform_notes.md for why each field is set this way.
+
+[task]
+# Lowercase <org>/<task>; must be unique and stable (dataset.toml pins tasks by this name).
+name = "quote-and-deliver/hollowed-toon"
+description = "Quote-and-Deliver hollowed task hollowed-toon"
 
 [metadata]
-category = "quote-and-deliver"
-tags = ["hollowed-repo", "python", "toon-format", "parallel-subagents"]
-source = "toon-format 1.2.0 (MIT), see tests/SOURCE.md"
-
-[agent]
-timeout_sec = 7200.0
-
-[verifier]
-timeout_sec = 900.0
+dataset = "hollowed"
+shape = "hollowed"            # wide | chain | diamond | hollowed
+config = "tests/qd_config.json"
 
 [environment]
+# Agent sees the image, workdir/ (copied to /app by Valkyrie before the agent starts) and
+# /app/instruction.md. tests/ is uploaded to /tests only at grading time; solution/ never.
+docker_image = "python:3.12-slim"
 workdir = "/app"
-build_timeout_sec = 900.0
 cpus = 2
 memory_mb = 4096
+
+[environment.healthcheck]
+# The base image has no test tools; the hidden tests also need these.
+command = "python3 -m pip install -q pytest==9.2.0 hypothesis==6.168.5 pydantic==2.14.4 attrs==26.1.0"
+
+[agent]
+# Real wall-clock generation limit (setup/install/grading excluded). Simulated limit is MAX_SIM_MINUTES.
+timeout_sec = 3600
+# Public egress so the harness reaches the Modal Model API. Hosted-only alternative:
+#   network_mode = "allowlist"
+#   allowed_hosts = ["*.modal.direct"]
+# (local Docker sandboxes refuse allowlists).
+network_mode = "public"
+
+[verifier]
+# Runs /tests/test.sh in the same sandbox after the agent. test.sh must write
+# /logs/verifier/reward.txt (0|1) and /logs/verifier/reward.json ({"reward": 0|1, ...}),
+# and /logs/verifier/scorecard.json (saved as the verifier_output artifact).
+timeout_sec = 600

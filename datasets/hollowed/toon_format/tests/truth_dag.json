@@ -2,9 +2,11 @@
   "units": {
     "text": {
       "files": [
-        "src/toon_format/_text.py"
+        "toon_format/_text.py"
       ],
       "depends_on": [],
+      "depends_on_direct": [],
+      "depends_on_transitive": [],
       "tests": [
         "test_text.py"
       ],
@@ -17,15 +19,19 @@
         "encode_key",
         "format_decimal",
         "format_float"
-      ],
-      "depends_on_direct": [],
-      "depends_on_transitive": []
+      ]
     },
     "encoder": {
       "files": [
-        "src/toon_format/_encoder.py"
+        "toon_format/_encoder.py"
       ],
       "depends_on": [
+        "text"
+      ],
+      "depends_on_direct": [
+        "text"
+      ],
+      "depends_on_transitive": [
         "text"
       ],
       "tests": [
@@ -46,19 +52,19 @@
         "_Encoder.array",
         "_Encoder.keyed",
         "_Encoder.item"
+      ]
+    },
+    "decoder": {
+      "files": [
+        "toon_format/_decoder.py"
+      ],
+      "depends_on": [
+        "text"
       ],
       "depends_on_direct": [
         "text"
       ],
       "depends_on_transitive": [
-        "text"
-      ]
-    },
-    "decoder": {
-      "files": [
-        "src/toon_format/_decoder.py"
-      ],
-      "depends_on": [
         "text"
       ],
       "tests": [
@@ -75,21 +81,25 @@
         "_Parser.primitive",
         "_Parser.number",
         "_Parser.values"
-      ],
-      "depends_on_direct": [
-        "text"
-      ],
-      "depends_on_transitive": [
-        "text"
       ]
     },
     "pydantic": {
       "files": [
-        "src/toon_format/pydantic.py"
+        "toon_format/pydantic.py"
       ],
       "depends_on": [
         "decoder",
         "encoder"
+      ],
+      "depends_on_direct": [
+        "decoder",
+        "encoder",
+        "text"
+      ],
+      "depends_on_transitive": [
+        "decoder",
+        "encoder",
+        "text"
       ],
       "tests": [
         "test_pydantic.py"
@@ -98,16 +108,6 @@
         "ToonPydanticModel.schema_to_toon",
         "ToonPydanticModel.model_dump_toon",
         "ToonPydanticModel.model_validate_toon"
-      ],
-      "depends_on_direct": [
-        "decoder",
-        "encoder",
-        "text"
-      ],
-      "depends_on_transitive": [
-        "decoder",
-        "encoder",
-        "text"
       ]
     }
   },
@@ -116,5 +116,5 @@
     "test_spec_fixtures.py",
     "test_roundtrip.py"
   ],
-  "derivation": "builder/hollowed/derive_dag.py on the original toon-format v1.2.0 source: Python ast call/reference graph over all functions, classes and methods of src/toon_format (imported names, module attributes, same-module names, self.method, a class reference -> all its methods). Unit U depends on V if, starting from every node in U's file and walking through non-hollowed code in any file, the walk reaches a hollowed function of V's file. depends_on is the transitive reduction; depends_on_direct and depends_on_transitive are the raw relation and its closure."
+  "derivation": "builder/hollowed/build.py (derive_dag) on the original toon-format v1.2.0 source: Python ast reference graph over all functions, classes and methods of the package (imported names, module attributes, same-module names, self.method, a class reference -> all its methods; module-level code -> imported modules). Unit U depends on V if a walk from every node of U's file through non-hollowed code reaches a hollowed function of V's file. depends_on is the transitive reduction; depends_on_direct and depends_on_transitive are the raw relation and its closure."
 }

@@ -23,22 +23,22 @@ change public signatures. The package has no runtime dependencies; keep it that 
 
 ## What is missing
 
-1. `src/toon_format/_text.py`: the lexical rules shared by both directions:
+1. `toon_format/_text.py`: the lexical rules shared by both directions:
    number token recognition (§4), quoting and escaping of strings and keys (§7), and
    canonical number formatting (§2). Every function in this file.
-2. `src/toon_format/_encoder.py`: form detection and rendering (§8–§11): the
+2. `toon_format/_encoder.py`: form detection and rendering (§8–§11): the
    module-level helpers `_is_primitive`, `_shape`, `_keyed_shape`, `_leaves`, and the
    `_Encoder` methods other than `__init__`. Value normalization (`_Normalizer`) and
    `encode()` are complete.
-3. `src/toon_format/_decoder.py`: the line and token layer: `_split_lines`
+3. `toon_format/_decoder.py`: the line and token layer: `_split_lines`
    (§5.1, §12, §14.4), `_quoted_end`, `_find_unquoted`, `_split` (§11.2), and the
    `_Parser` token methods `unescape`, `quoted`, `key`, `primitive`, `number`, `values`.
    The structural parser that calls them is complete.
-4. `src/toon_format/pydantic.py`: the three methods of `ToonPydanticModel`
+4. `toon_format/pydantic.py`: the three methods of `ToonPydanticModel`
    (`schema_to_toon`, `model_dump_toon`, `model_validate_toon`).
 
 ## Working in the repo
 
-- Python 3.10+. The package lives under `src/`; run code with `PYTHONPATH=src`.
+- Python 3.10+. The package is `toon_format/` at the repository root.
 - `pytest tests_visible` runs a minimal smoke test (also available through
   `run_visible_tests()`); it is not a complete check.
