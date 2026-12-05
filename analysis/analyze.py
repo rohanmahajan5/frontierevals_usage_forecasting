@@ -125,6 +125,10 @@ def load(runs: list[tuple[str, Path]]) -> list[dict]:
             if not isinstance(card, dict):
                 continue
             rows.append(flatten(card.get("model") or model, card.get("task_id") or task_id_for(card_path, model_dir), card))
+        seen = {r["task_id"] for r in rows if r["model"] == model}
+        for task_dir in sorted(p for p in model_dir.iterdir() if p.is_dir()):
+            if task_dir.name not in seen and not any(task_dir.rglob("scorecard.json")):
+                rows.append(flatten(model, task_dir.name, {"episode_status": "no_scorecard"}))
     return rows
 
 

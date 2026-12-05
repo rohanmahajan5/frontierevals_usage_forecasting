@@ -39,3 +39,16 @@ def test_metric_mean_reward(tmp_path):
         result = json.loads(out.read_text())
         assert result["reward"] == 0.5
         assert result["n_missing"] == 1.0
+
+
+def test_task_without_scorecard_counts_as_zero(tmp_path):
+    sys.path.insert(0, str(ROOT / "analysis"))
+    import analyze
+
+    model = tmp_path / "m"
+    (model / "ok" / "verifier_output" / "verifier").mkdir(parents=True)
+    (model / "ok" / "verifier_output" / "verifier" / "scorecard.json").write_text(json.dumps({"reward": 1.0}))
+    (model / "errored" / "agent_output").mkdir(parents=True)
+    rows = analyze.load([("m", model)])
+    assert sorted(r["task_id"] for r in rows) == ["errored", "ok"]
+    assert analyze.per_model(rows)[0]["mean_reward"] == 0.5
