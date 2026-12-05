@@ -13,7 +13,7 @@ Answers to every VERIFY item in `quote-and-deliver-spec.md` section 2, checked a
 | `tests/` visible to agent? | No. Uploaded to `/tests` only at grading, after the agent finishes | Reference hidden tests as `/tests/...` in `test.sh` |
 | Egress to model | Public by default; allowlist via `[agent].allowed_hosts` (hosted only) | Templates use public; allowlist `*.modal.direct` once hosted |
 | Per-task time limit | `[agent].timeout_sec` (generation), `[verifier].timeout_sec` (grading, default 600) | Template: 3600 / 600 |
-| `metric.py` I/O | `uv run --script metric.py -i rewards.jsonl -o out.json`; JSONL of reward maps or `null`; output = non-empty JSON object of finite numbers | Implemented: `{"mean_reward": ...}` |
+| `metric.py` I/O | `uv run --script metric.py -i rewards.jsonl -o out.json`; JSONL of reward maps or `null`; output = non-empty JSON object of finite numbers | Implemented: `{"reward": <mean>, ...}` (`reward` = headline score) |
 | Artifact limits | 10 `output_artifacts`, 250 MiB each + 250 MiB total; `final_output` archived separately | Ship the whole `/tmp/qd_artifacts` as `final_output` + 3 single files |
 | Scorecard retrieval | `/logs/verifier/` is saved after grading as the `verifier_output` artifact | `test.sh` writes `/logs/verifier/scorecard.json` |
 | Modal usage | OpenAI-compatible `usage`; streamed: final chunk carries usage | Harness reads `usage`, falls back to tokenizer estimate |
@@ -78,10 +78,12 @@ Answers to every VERIFY item in `quote-and-deliver-spec.md` section 2, checked a
   - Src: `services/tracker/src/metric_process.py`, `packages/valkyrie-sdk/src/valkyrie/sdk/metric_script.py`.
   - Doc: <https://docs.valkyrie.vals.ai/benchmarks/datasets.md> ("Dataset metric").
 - Input: one line per task, a reward map (`{"reward": 1.0, ...}`) or `null` for a task with no reward (errored).
-- Output: a non-empty JSON object of finite numbers, e.g. `{"mean_reward": 0.5}`.
+- Output: a non-empty JSON object of finite numbers.
+- Headline score: the `reward` key, or the only key if there is just one, and only when it is in [0, 1].
+  - Src: `services/tracker/src/tracker/services/datasets/rewards.py` (`primary_score`).
 - Limits: script 256 KiB, input 5 MiB, output 64 KiB, 300 s.
 - Without a `metric.py`, the Tracker uses the mean of the first reward value, `null` counted as 0.
-- Ours (`datasets/*/metric.py`): `mean_reward` over all lines with `null` = 0, plus the mean of every other numeric key present.
+- Ours (`datasets/*/metric.py`): `reward` = mean over all lines with `null` = 0, plus the mean of every other numeric key present.
 
 ## 6. Artifact limits
 

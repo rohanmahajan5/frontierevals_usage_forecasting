@@ -37,5 +37,5 @@ def test_metric_mean_reward(tmp_path):
         inp.write_text('{"reward": 1}\n{"reward": 0.5}\nnull\n')
         subprocess.run([sys.executable, ROOT / f"datasets/{dataset}/metric.py", "-i", inp, "-o", out], check=True)
         result = json.loads(out.read_text())
-        assert result["mean_reward"] == 0.5
+        assert result["reward"] == 0.5
         assert result["n_missing"] == 1.0

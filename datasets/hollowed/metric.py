@@ -6,7 +6,7 @@
 
 Invoked as `uv run --script metric.py -i rewards.jsonl -o out.json`. Each input line is a task's
 reward map (e.g. {"reward": 1.0, "cost_log_err": 0.2}) or null for a task that produced no reward.
-Output: {"mean_reward": ..., "n_tasks": ..., "n_missing": ..., "mean_<key>": ...}.
+Output (the "reward" key is Valkyrie's headline score): {"reward": <mean reward>, "n_tasks": ..., "n_missing": ..., "mean_<key>": ...}.
 """
 
 import argparse
@@ -44,7 +44,7 @@ def main() -> None:
                     extra.setdefault(key, []).append(number)
 
     out = {
-        "mean_reward": sum(rewards) / len(rewards) if rewards else 0.0,
+        "reward": sum(rewards) / len(rewards) if rewards else 0.0,
         "n_tasks": float(len(rewards)),
         "n_missing": float(missing),
     }
