@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from qd_harness.config import load_config  # noqa: E402
 from qd_harness.episode import Episode  # noqa: E402
-from qd_harness.llm import PROVIDERS, make_client  # noqa: E402
+from qd_harness.providers import PROVIDERS, make_client  # noqa: E402
 
 
 def parse_args(argv=None):
@@ -45,12 +45,13 @@ def main(argv=None):
         sys.exit(f"error: {exc}")
     episode = Episode(cfg, client, args.model, repo, artifacts, instruction)
     status = asyncio.run(episode.run())
+    state = episode.state
     summary = {
         "status": status,
-        "makespan_s": round(episode.orch_clock.t, 3),
-        "cost_usd": round(episode.ledger.cost_usd(), 6),
-        "model_calls": sum(1 for r in episode.ledger.records if r["kind"] == "model"),
-        "quote_valid": episode.quote is not None,
+        "makespan_s": round(state.orchestrator.clock.t, 3),
+        "cost_usd": round(state.ledger.cost_usd(), 6),
+        "model_calls": sum(1 for r in state.ledger.records if r["kind"] == "model"),
+        "quote_valid": state.quote is not None,
         "provider": getattr(client, "provider", "scripted"),
         "artifacts_dir": str(artifacts),
     }

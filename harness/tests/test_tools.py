@@ -4,12 +4,27 @@ import time
 
 import pytest
 
-from qd_harness.tools import RepoTools, ToolError
+from qd_harness.accounting import timing
+from qd_harness.config import load_config
+from qd_harness.phases import setup
+from qd_harness.tools import TOOLS, specs
+from qd_harness.tools.base import ToolContext, ToolError
+
+CFG = load_config()
+
+
+def ctx(tmp_path, **settings):
+    cfg = dict(CFG, harness=dict(CFG["harness"], **settings))
+    state = setup.run(cfg, None, "m", tmp_path, tmp_path.parent / f"{tmp_path.name}_art", "job")
+    return ToolContext(state, state.orchestrator)
+
+
+def run(c, name, **args):
+    return asyncio.run(TOOLS[name].run(c, **args))
 
 
 def test_bash_kills_background_processes(tmp_path):
-    tools = RepoTools(tmp_path, {"MAX_TOOL_OUTPUT_CHARS": 1000, "TOOL_REAL_TIMEOUT_S": 30})
-    out, _ = asyncio.run(tools.bash("sleep 300 >/dev/null 2>&1 & echo $!"))
+    out = run(ctx(tmp_path), "bash", command="sleep 300 >/dev/null 2>&1 & echo $!").output
     pid = int(out.splitlines()[-1])
     deadline = time.time() + 5
     while time.time() < deadline:
@@ -22,38 +37,54 @@ def test_bash_kills_background_processes(tmp_path):
 
 
 def test_bash_timeout_kills_children(tmp_path):
-    tools = RepoTools(tmp_path, {"MAX_TOOL_OUTPUT_CHARS": 1000, "TOOL_REAL_TIMEOUT_S": 0.5})
-    out, _ = asyncio.run(tools.bash("sleep 1; touch late.txt"))
+    out = run(ctx(tmp_path, tool_real_timeout_s=0.5), "bash", command="sleep 1; touch late.txt").output
     assert "real timeout" in out
     time.sleep(1.5)
     assert not (tmp_path / "late.txt").exists()
 
 
-def _tools(tmp_path):
-    return RepoTools(tmp_path, {"MAX_TOOL_OUTPUT_CHARS": 1000, "TOOL_REAL_TIMEOUT_S": 30})
+def test_bash_strips_api_keys(tmp_path, monkeypatch):
+    monkeypatch.setenv("MODAL_MODEL_KEY", "secret-value")
+    out = run(ctx(tmp_path), "bash", command="echo key=${MODAL_MODEL_KEY:-none}").output
+    assert "key=none" in out
 
 
 def test_edit_replaces_unique_occurrence(tmp_path):
     (tmp_path / "m.py").write_text("def f():\n    return 1\n")
-    out = _tools(tmp_path).edit("m.py", "return 1", "return 2")
-    assert "1 replacement" in out
+    assert "1 replacement" in run(ctx(tmp_path), "edit", path="m.py", old_string="return 1", new_string="return 2")
     assert (tmp_path / "m.py").read_text() == "def f():\n    return 2\n"
 
 
 def test_edit_rejects_missing_or_ambiguous(tmp_path):
-    (tmp_path / "m.py").write_text("x = 1\nx = 1\n")
-    tools = _tools(tmp_path)
-    for old, msg in (("x = 1", "occurs 2 times"), ("y = 2", "not found"), ("", "non-empty")):
+    (tmp_path / "m.py").write_text("x = 1\nx = 1\naaa\n")
+    c = ctx(tmp_path)
+    for old, msg in (("x = 1", "occurs 2 times"), ("y = 2", "not found"), ("", "non-empty"), ("aa", "occurs 2 times")):
         with pytest.raises(ToolError, match=msg):
-            tools.edit("m.py", old, "z")
+            run(c, "edit", path="m.py", old_string=old, new_string="z")
     with pytest.raises(ToolError, match="not a file"):
-        tools.edit("nope.py", "a", "b")
-    assert (tmp_path / "m.py").read_text() == "x = 1\nx = 1\n"
+        run(c, "edit", path="nope.py", old_string="a", new_string="b")
+    assert (tmp_path / "m.py").read_text() == "x = 1\nx = 1\naaa\n"
 
 
-def test_edit_is_a_cheap_subagent_tool():
-    from qd_harness import prompts
-    from qd_harness.episode import SUBAGENT_TOOLS
-    assert "edit" in SUBAGENT_TOOLS
-    spec = [s for s in prompts.tool_specs(SUBAGENT_TOOLS) if s["function"]["name"] == "edit"][0]
-    assert spec["function"]["parameters"]["required"] == ["path", "old_string", "new_string"]
+def test_edit_keeps_crlf_and_rejects_non_utf8(tmp_path):
+    (tmp_path / "w.txt").write_bytes(b"a = 1\r\nb = 2\r\n")
+    run(ctx(tmp_path), "edit", path="w.txt", old_string="b = 2", new_string="b = 3")
+    assert (tmp_path / "w.txt").read_bytes() == b"a = 1\r\nb = 3\r\n"
+    (tmp_path / "bin.dat").write_bytes(b"\xff\xfe x")
+    with pytest.raises(ToolError, match="not valid UTF-8"):
+        run(ctx(tmp_path), "edit", path="bin.dat", old_string="x", new_string="y")
+
+
+def test_every_tool_has_schema_and_time_class():
+    phase_tools = CFG["harness"]["phase_tools"]
+    assert set(TOOLS) == {t for tools in phase_tools.values() for t in tools}
+    assert "edit" in phase_tools["subagent"]
+    spec = specs(["edit"])[0]["function"]
+    assert spec["parameters"]["required"] == ["path", "old_string", "new_string"]
+    assert specs(["spawn_subagent"])[0]["function"]["parameters"]["required"] == ["unit_id", "prompt"]
+    classes = {t: timing.time_class(CFG, t) for t in TOOLS}
+    assert classes["edit"] == timing.CHEAP
+    # scorer: ZERO_TIME_TOOLS / JUMP_TOOLS / measured; every other tool is CHEAP_TOOL_S
+    assert {t for t, c in classes.items() if c == timing.ZERO} == {"spawn_subagent", "submit_quote", "done"}
+    assert {t for t, c in classes.items() if c == timing.JUMP} == {"wait", "finish"}
+    assert {t for t, c in classes.items() if c == timing.MEASURED} == {"bash", "run_visible_tests"}

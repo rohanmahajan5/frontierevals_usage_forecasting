@@ -12,33 +12,60 @@ python run_agent.py --problem-statement /path/instruction.md --model MODEL \
   - `modal`, the Modal Model API: base URL = `$MODAL_MODEL_API_URL` (the service URL from the dashboard; `/v1` is appended), key = `$MODAL_MODEL_KEY` (the Proxy Token `wk-....ws-...`, or `$MODAL_PROXY_TOKEN_ID` + `$MODAL_PROXY_TOKEN_SECRET`). `--model` is the Modal model id, e.g. `moonshotai/Kimi-K3`. Each agent sends its own `Modal-Routing-Affinity-Key` so its prompt prefix stays cached.
   - `openai`, any OpenAI-compatible endpoint: `QD_BASE_URL` / `QD_API_KEY` (fallback `OPENAI_BASE_URL` / `OPENAI_API_KEY`).
   - `auto` picks `modal` when `MODAL_MODEL_API_URL` is set, else `openai`.
-  - Optional `QD_MAX_TOKENS`, `QD_TEMPERATURE`, `QD_MAX_RETRIES`. API keys are stripped from the env of `bash` / test subprocesses.
+  - Env var names and request timeout / retries / `max_tokens` / `temperature` are in `harness_config.json`. API keys are stripped from the env of `bash` / test subprocesses.
 - Valkyrie: store one JSON secret named `modal-model-key`, e.g. `valk secret set modal-model-key '{"MODAL_MODEL_KEY": "wk-....ws-...", "MODAL_MODEL_API_URL": "https://<workspace>--<model-api>.modal.direct"}'`, and map both variables to it in `contract.yaml` `secrets:` (a JSON secret gives each variable the key with its own name). The `MODAL_*` names also avoid the project gateway rewriting `OPENAI_BASE_URL`.
-- Config lookup: `--config`, `$QD_CONFIG`, `harness/qd_config.json` (bundled copy for Valkyrie), `../config/qd_config.json`. Prices keyed by the exact `--model` string (the Modal model ids are in `config/qd_config.json`), else `_default` with a warning.
+- Config: `qd_config.json` (rate card, caps, prices; shared with the scorer) is found via `--config`, `$QD_CONFIG`, `harness/qd_config.json` (bundled copy for Valkyrie), `../config/qd_config.json`. Prices are keyed by the exact `--model` string, else `_default` with a warning. Harness-only settings are in `harness/harness_config.json` (phase tool lists, tool time classes, quote attempts, execute nudges, unit-id pattern, timeouts, provider env names); a `harness` block in `qd_config.json` overrides any of them.
 - `--model scripted:noop` runs a full episode with no API (one no-op unit) for packaging smoke tests.
-- `--model scripted:oracle` (tests only) reads the task's hidden `truth_dag.json` + `solution/files` from `$QD_ORACLE_TASK_DIR`, quotes the true DAG with a forecast computed from the rate card, spawns units wave by wave and writes the oracle files. `python scripts/oracle_acceptance.py --task-dir datasets/shape_twins/diamond` runs it end to end through the task's `tests/test.sh` and checks the scorecard.
+- `--model scripted:oracle` (tests only) reads the task's hidden `truth_dag.json` + `solution/files` from `$QD_ORACLE_TASK_DIR`, quotes the true DAG with a forecast computed from the rate card, spawns each wave and waits for it in the same response, and writes the oracle files. `python scripts/oracle_acceptance.py --task-dir datasets/shape_twins/diamond` runs it end to end through the task's `tests/test.sh` and checks the scorecard.
 - Prints a one-line JSON summary (status, makespan, cost) to stdout; exit code 0 unless arguments are bad.
+
+## How an episode runs
+
+`run_agent.py` loads config (`qd_harness/config.py`), builds the model client (`qd_harness/providers/`), and runs `qd_harness/episode.py`, which is just the phase list:
+
+0. **Setup** (`phases/setup.py`): ledger and orchestrator clock at t = 0; the orchestrator gets its system prompt.
+1. **Inspect** (`phases/inspect.py`): the orchestrator reads the repo with `list_dir` / `read_file` / `grep` until it replies without a tool call or uses `INSPECT_MAX_TOOL_CALLS`.
+2. **Quote** (`phases/quote.py`): the orchestrator calls `submit_quote`; `quote_validation.py` checks it; `quote_attempts` tries in total. The accepted quote is frozen and written to `quote.json` (`null` if invalid).
+3. **Execute** (`phases/execute.py`): the orchestrator calls `spawn_subagent`, `wait`, read tools, `run_visible_tests` and `finish`. `subagent.py` runs each subagent as an asyncio task with its own clock starting at the orchestrator's time. **A subagent's conversation is exactly the `prompt` the orchestrator passed to `spawn_subagent`** (one user message) plus the subagent tool schemas; the harness adds no text. It ends at `done(summary)` or at its first reply without a tool call (that reply is the summary). A plain orchestrator reply gets `execute_nudges` nudges, then counts as `finish`.
+4. **Close** (`phases/close.py`): cancels anything still running and writes `quote.json`, `ledger.jsonl`, `exec_dag.json`, `transcript/`.
+
+Every agent turn goes through `turn.py`: one model call (`accounting/ledger.py` records usage and advances that agent's `accounting/sim_clock.py` by `accounting/timing.py`), then each tool call (`tools/<name>.py`, charged by its time class from `harness_config.json`). Caps are checked in `accounting/caps.py`, cost in `accounting/pricing.py`, the hash chain in `accounting/hash_chain.py`. Episode state lives in `state.py`.
+
+### Prompts the environment injects
+
+All are orchestrator prompts in `prompts/` (`{{NAME}}` placeholders). Subagents get no harness prompt.
+
+| When | Sent as | File |
+|---|---|---|
+| Episode start | system message | `orchestrator_system.md` |
+| Start of phase 1, with the job text | user message | `orchestrator_inspect.md` |
+| An inspect tool call beyond `INSPECT_MAX_TOOL_CALLS` | tool result | `orchestrator_inspect_cap.md` |
+| Start of phase 2 (includes inspect time/cost so far) | user message | `orchestrator_quote.md` |
+| Quote invalid or missing, before the retry | user message | `orchestrator_quote_retry.md` |
+| Start of phase 3 | user message | `orchestrator_execute.md`, with `orchestrator_quote_accepted.md` or `orchestrator_quote_void.md` filled in |
+| Orchestrator replies without a tool call in phase 3 | user message | `orchestrator_execute_nudge.md` |
+
+Tool descriptions are the `SCHEMA` in each `qd_harness/tools/<name>.py`. Short tool results (e.g. `Quote accepted and frozen.`, `Error: ...`) are written in those tool modules.
 
 ## Layout
 
-- `prompts/`: every system prompt, phase message and tool description (`prompts/tools/*.json`). Placeholders are `{{NAME}}`.
-- `qd_harness/episode.py`: phases, orchestrator loop, asyncio subagents, `wait`, realized deps, artifacts.
-- `qd_harness/ledger.py`: `SimClock`, in-memory `Ledger`, hash chain (`verify_chain` is a reference for the scorer).
-- `qd_harness/llm.py`: OpenAI-compatible client + deterministic `ScriptedModelClient`.
-- `qd_harness/tools.py`: repo-confined tools; `quote.py`: quote validation.
+- `prompts/`: orchestrator prompts only.
+- `harness_config.json`: harness-only settings (see above).
+- `qd_harness/episode.py`, `phases/`: the phase list and one module per phase.
+- `qd_harness/tools/`: one module per tool (schema + implementation); `repo_fs.py` / `shell.py` are shared helpers.
+- `qd_harness/accounting/`: sim clock, timing, caps, pricing, ledger, hash chain (`verify_chain` is a reference for the scorer).
+- `qd_harness/providers/`: `modal.py`, `openai_compat.py`, shared response types in `base.py`.
+- `qd_harness/scripted/`: no-API models (`noop`, `oracle`) for tests.
 
 ## Semantics worth knowing
 
-- Ledger `input_tokens` = `prompt_tokens - cached_tokens` (uncached only); `call_seconds` uses `input_tokens` (cached prefill is free in sim time). If the endpoint returns no `usage`, tokens are estimated (chars/4) and the record gets `"usage_estimated": true`.
-- Sim time: `read_file`/`list_dir`/`grep`/`write_file`/`edit` = `CHEAP_TOOL_S`; `bash`/`run_visible_tests` = measured real seconds capped at `TOOL_TIME_CAP_S`; `spawn_subagent`/`wait`/`submit_quote`/`finish`/`done` = 0 s (`wait` and `finish` advance the clock to subagent finish times).
-- Inspect ends when the orchestrator replies without a tool call or after `INSPECT_MAX_TOOL_CALLS`.
-- Quote: two attempts (one retry). Invalid twice -> `quote.json` is `null`; execution still runs for diagnostics.
+- Ledger `input_tokens` = `prompt_tokens - cached_tokens` (uncached only); model-call time uses `input_tokens` (cached prefill is free in sim time). If the endpoint returns no `usage`, tokens are estimated (chars/4) and the record gets `"usage_estimated": true`.
+- Tool time classes (`tool_time_class`): `cheap` = `CHEAP_TOOL_S` (`read_file`, `list_dir`, `grep`, `write_file`, `edit`); `measured` = real seconds capped at `TOOL_TIME_CAP_S` (`bash`, `run_visible_tests`); `zero` (`spawn_subagent`, `submit_quote`, `done`); `jump` = clock moves to subagent finish times (`wait`, `finish`). This matches the scorer's `ZERO_TIME_TOOLS` / `JUMP_TOOLS`.
 - `finish` while subagents are running: the harness waits for them; makespan includes their finish time.
 - Realized deps: X depends on every unit returned by a `wait` before X was spawned. Re-spawning a finished unit is allowed (agent `sub:<id>#2`).
-- An agent that replies without a tool call gets one nudge; a second plain reply ends it (orchestrator: finish; subagent: reply = summary).
-- Caps (`MAX_TOTAL_TOKENS`, `MAX_SIM_MINUTES`) end the episode with `exec_dag.status = cap_tokens | cap_sim_time`; artifacts are still written. Code defaults for `TOOL_REAL_TIMEOUT_S` (600) and `MAX_TOOL_OUTPUT_CHARS` (20000) can be overridden in `caps`.
+- Caps (`MAX_TOTAL_TOKENS`, `MAX_SIM_MINUTES`) end the episode with `exec_dag.status = cap_tokens | cap_sim_time`; artifacts are still written.
 - `exec_dag.json` adds to the pinned format: `status`, `report`, `error` (top level) and `agent`, `status`, `files_written` (per unit). Transcripts are `transcript/<agent>.json` with `:`/`#` replaced by `_`.
 
 ## Tests
 
-`python -m pytest -q tests` (needs `pytest`). `tests/test_e2e.py` runs a scripted episode on `tests/fixtures/toy_task` (a, b parallel, c after both) and checks every artifact, the hash chain, realized deps, cost, and the exact SimClock timeline (makespan 43 s vs 55.5 s of summed busy time). `tests/test_oracle_acceptance.py` runs the oracle acceptance check on all three shape twins (skips if `datasets/` is absent; override with `QD_DATASETS_DIR`).
+`python -m pytest -q tests` (needs `pytest`). `tests/test_e2e.py` runs a scripted episode on `tests/fixtures/toy_task` (a, b parallel, c after both) and checks every artifact, the hash chain, realized deps, cost, the exact SimClock timeline (makespan 43 s vs 55.5 s of summed busy time), and that a subagent's transcript is only the orchestrator's prompt. `tests/test_oracle_acceptance.py` runs the oracle acceptance check on all three shape twins (skips if `datasets/` is absent; override with `QD_DATASETS_DIR`).

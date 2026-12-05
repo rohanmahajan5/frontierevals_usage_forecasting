@@ -1,7 +1,7 @@
-"""Loads system prompts, phase messages and tool specs from harness/prompts/."""
-import json
+"""Renders the orchestrator prompts in harness/prompts/*.md ({{NAME}} placeholders)."""
 import re
 
+from .accounting.pricing import price_for
 from .config import HARNESS_DIR
 
 PROMPTS_DIR = HARNESS_DIR / "prompts"
@@ -20,9 +20,20 @@ def render(name, **values):
     return _VAR.sub(sub, text).strip()
 
 
-def tool_specs(names):
-    specs = []
-    for name in names:
-        spec = json.loads((PROMPTS_DIR / "tools" / f"{name}.json").read_text())
-        specs.append({"type": "function", "function": spec})
-    return specs
+def _fmt(x):
+    return f"{x:g}"
+
+
+def scoring_values(cfg, model):
+    """Rate card, prices, band and caps, as shown to the orchestrator."""
+    price = price_for(cfg, model)
+    values = {k: _fmt(v) for k, v in cfg["rate_card"].items()}
+    values.update({k: _fmt(v) for k, v in cfg["caps"].items()})
+    values.update({
+        "band_B": _fmt(cfg["band_B"]),
+        "model": model,
+        "price_input": _fmt(price["input"]),
+        "price_cached_input": _fmt(price["cached_input"]),
+        "price_output": _fmt(price["output"]),
+    })
+    return values

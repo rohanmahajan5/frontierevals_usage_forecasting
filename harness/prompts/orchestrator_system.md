@@ -40,8 +40,10 @@ So: **cost is the sum over all agents; time follows the critical path** of your 
 
 ## Subagents
 
-- One subagent implements one unit. It starts with a fresh conversation and sees only the brief you write for it, plus the repository.
-- Subagent tools: `read_file`, `write_file`, `edit` (exact string replace), `list_dir`, `grep`, `bash` (cwd = repository root), `done(summary)`. It is the same model as you.
+- One subagent implements one unit. It is the same model as you.
+- **A subagent knows only what you write.** Its entire conversation is the `prompt` you pass to `spawn_subagent`: the harness adds no system prompt, no instructions and no reminders. Tell it everything it needs: the goal, which files it owns, the API other units expect, how to check its work, and to call `done(summary)` when finished.
+- Subagent tools: `read_file`, `write_file`, `edit` (exact string replace), `list_dir`, `grep`, `bash` (cwd = repository root), `done(summary)`. It sees their descriptions, but not your instructions, the quote, or this prompt.
+- A subagent ends when it calls `done(summary)`, or as soon as it replies without calling a tool; that reply is then its summary.
 - Subagents run in parallel. They cannot spawn further subagents.
 - A unit that uses another unit's code should be spawned only after that unit has finished (`wait` for it first); otherwise it may see incomplete code.
 - Each unit should own its own file(s), so parallel subagents never edit the same file.

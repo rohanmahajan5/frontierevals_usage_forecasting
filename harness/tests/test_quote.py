@@ -1,4 +1,11 @@
-from qd_harness.quote import validate_quote
+from qd_harness.config import load_config
+from qd_harness.quote_validation import validate_quote as _validate
+
+PATTERN = load_config()["harness"]["unit_id_pattern"]
+
+
+def validate_quote(obj):
+    return _validate(obj, PATTERN)
 
 
 def u(uid, deps=()):
@@ -39,4 +46,9 @@ def test_unit_id_must_be_spawnable():
                     "est_cost_usd": 0.1, "est_minutes": 1}],
          "total_cost_usd": 1, "total_minutes": 1}
     accepted, error = validate_quote(q)
+    assert accepted is None and "units[0].id" in error
+
+
+def test_unit_id_rejects_trailing_newline():
+    accepted, error = validate_quote(q([u("a\n")]))
     assert accepted is None and "units[0].id" in error

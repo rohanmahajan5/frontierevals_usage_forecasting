@@ -8,8 +8,9 @@ import pytest
 
 from qd_harness.config import load_config
 from qd_harness.episode import Episode
-from qd_harness.ledger import verify_chain
-from qd_harness.llm import ScriptedModelClient, Usage
+from qd_harness.accounting.hash_chain import verify_chain
+from qd_harness.providers.base import Usage
+from qd_harness.scripted.client import ScriptedModelClient
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TOY = FIXTURES / "toy_task"
@@ -44,11 +45,14 @@ CYCLIC_QUOTE = {
     "total_cost_usd": 0.09, "total_minutes": 0.75,
 }
 
+PROMPTS = {u: f"Implement toy/{u}.py, then call done." for u in "abc"}
+USAGE = Usage(5000, 50, 0)
+
 EXECUTE_SCRIPT = [
-    [("spawn_subagent", {"unit_id": "a", "brief": "Implement double in toy/a.py"}),
-     ("spawn_subagent", {"unit_id": "b", "brief": "Implement inc in toy/b.py"})],
+    [("spawn_subagent", {"unit_id": "a", "prompt": PROMPTS["a"]}),
+     ("spawn_subagent", {"unit_id": "b", "prompt": PROMPTS["b"]})],
     [("wait", {"unit_ids": ["a", "b"]})],
-    [("spawn_subagent", {"unit_id": "c", "brief": "Implement combo in toy/c.py"})],
+    [("spawn_subagent", {"unit_id": "c", "prompt": PROMPTS["c"]})],
     [("wait", {"unit_ids": ["c"]})],
     [("run_visible_tests", {})],
     [("finish", {"report": "done"})],
@@ -83,7 +87,7 @@ def episode_run(tmp_path):
     shutil.copytree(TOY / "workdir", repo)
     artifacts = tmp_path / "artifacts"
     cfg = load_config(FIXTURES / "test_config.json")
-    client = ScriptedModelClient(toy_policy, usage=Usage(5000, 50, 0))
+    client = ScriptedModelClient(toy_policy, USAGE)
     ep = Episode(cfg, client, "fake-model", repo, artifacts, (TOY / "instruction.md").read_text(),
                  fixed_tool_seconds=2.0)
     status = asyncio.run(ep.run())
@@ -122,7 +126,7 @@ def test_full_episode(episode_run):
     assert units["c"]["spawn_s"] == pytest.approx(28.5)
     assert units["c"]["finish_s"] == pytest.approx(35.0)
     assert dag["finish_s"] == pytest.approx(43.0)
-    assert ep.orch_clock.t == pytest.approx(43.0)
+    assert ep.state.orchestrator.clock.t == pytest.approx(43.0)
 
     # Realized dependencies: c spawned after a wait that returned a and b.
     assert units["a"]["realized_depends_on"] == []
@@ -140,7 +144,7 @@ def test_full_episode(episode_run):
     assert len(model_calls) == 17
     cost = sum(r["input_tokens"] * 1.0 + r["output_tokens"] * 4.0 for r in model_calls) / 1e6
     assert cost == pytest.approx(17 * 0.0052)
-    assert ep.ledger.cost_usd() == pytest.approx(cost)
+    assert ep.state.ledger.cost_usd() == pytest.approx(cost)
 
     # Phases recorded; quote retry happened (2 quote model calls).
     phases = [r["phase"] for r in model_calls if r["agent"] == "orchestrator"]
@@ -160,7 +164,7 @@ def test_token_cap_ends_episode(tmp_path):
     shutil.copytree(TOY / "workdir", repo)
     cfg = load_config(FIXTURES / "test_config.json")
     cfg["caps"]["MAX_TOTAL_TOKENS"] = 60_000
-    client = ScriptedModelClient(toy_policy, usage=Usage(5000, 50, 0))
+    client = ScriptedModelClient(toy_policy, USAGE)
     ep = Episode(cfg, client, "fake-model", repo, tmp_path / "art", "job", fixed_tool_seconds=2.0)
     status = asyncio.run(ep.run())
     assert status == "cap_tokens"
@@ -180,16 +184,48 @@ def test_invalid_quote_twice_gives_null(tmp_path):
             return {"content": "ok"}
         if "# Phase 2: Quote" in text or "rejected" in text:
             return {"tool_calls": [("submit_quote", CYCLIC_QUOTE)]}
-        script = [[("spawn_subagent", {"unit_id": "a", "brief": "x"})], [("finish", {"report": "x"})]]
+        script = [[("spawn_subagent", {"unit_id": "a", "prompt": "x"})], [("finish", {"report": "x"})]]
         return {"tool_calls": script[steps_since_user(messages)]}
 
     repo = tmp_path / "repo"
     shutil.copytree(TOY / "workdir", repo)
     cfg = load_config(FIXTURES / "test_config.json")
-    ep = Episode(cfg, ScriptedModelClient(policy), "m", repo, tmp_path / "art", "job")
+    ep = Episode(cfg, ScriptedModelClient(policy, USAGE), "m", repo, tmp_path / "art", "job")
     assert asyncio.run(ep.run()) == "finished"
     assert json.loads((tmp_path / "art" / "quote.json").read_text()) is None
     dag = json.loads((tmp_path / "art" / "exec_dag.json").read_text())
     # finish without wait: harness waits for the running subagent first.
     assert dag["units"][0]["planned"] is False
     assert dag["finish_s"] >= dag["units"][0]["finish_s"]
+
+
+def test_subagent_sees_only_the_orchestrator_prompt(episode_run):
+    _, _, _, artifacts = episode_run
+    sub = json.loads((artifacts / "transcript" / "sub_a.json").read_text())
+    assert sub[0] == {"role": "user", "content": PROMPTS["a"]}
+    assert [m["role"] for m in sub].count("user") == 1
+    assert all(m["role"] != "system" for m in sub)
+
+
+def test_subagent_plain_reply_is_its_summary_without_nudge(tmp_path):
+    def policy(agent, messages):
+        text = last_user(messages)
+        if agent.startswith("sub:"):
+            return {"content": "nothing to do"}
+        if "# Phase 1: Inspect" in text:
+            return {"content": "ok"}
+        if "# Phase 2: Quote" in text:
+            return {"tool_calls": [("submit_quote", GOOD_QUOTE)]}
+        script = [[("spawn_subagent", {"unit_id": "a", "prompt": "hi"}), ("wait", {"unit_ids": ["a"]})],
+                  [("finish", {"report": "x"})]]
+        return {"tool_calls": script[steps_since_user(messages)]}
+
+    repo = tmp_path / "repo"
+    shutil.copytree(TOY / "workdir", repo)
+    ep = Episode(load_config(FIXTURES / "test_config.json"), ScriptedModelClient(policy, USAGE), "m", repo,
+                 tmp_path / "art", "job")
+    assert asyncio.run(ep.run()) == "finished"
+    dag = json.loads((tmp_path / "art" / "exec_dag.json").read_text())
+    assert dag["units"][0]["summary"] == "nothing to do" and dag["units"][0]["status"] == "done"
+    sub = json.loads((tmp_path / "art" / "transcript" / "sub_a.json").read_text())
+    assert [m["role"] for m in sub] == ["user", "assistant"]

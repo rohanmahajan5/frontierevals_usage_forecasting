@@ -1,5 +1,0 @@
-{
-  "name": "run_visible_tests",
-  "description": "Run the repository's visible smoke tests (tests_visible/) with pytest. Returns the exit code and output. These are only smoke tests; the hidden tests are more thorough. Takes its measured run time on the simulated clock, capped.",
-  "parameters": {"type": "object", "properties": {}, "required": []}
-}

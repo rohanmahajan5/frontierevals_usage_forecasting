@@ -1,0 +1,3 @@
+Your accepted quote:
+
+{{quote}}
