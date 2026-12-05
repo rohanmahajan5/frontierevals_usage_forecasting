@@ -171,3 +171,14 @@ def test_capped_episode_not_delivered(tmp_path):
     (art / "exec_dag.json").write_text(json.dumps({"status": "cap_tokens", "units": []}))
     card = scorer.score(TASK, junit, art)
     assert card["episode_ok"] is False and card["reward"] == 0
+
+
+def test_plan_vs_exec_ignores_transitively_quoted_edges():
+    quote = {"units": [{"id": "a", "depends_on": []}, {"id": "b", "depends_on": ["a"]},
+                       {"id": "c", "depends_on": ["b"]}, {"id": "d", "depends_on": []}]}
+    dag = {"units": [{"unit_id": "a", "realized_depends_on": []},
+                     {"unit_id": "b", "realized_depends_on": ["a"]},
+                     {"unit_id": "c", "realized_depends_on": ["a", "b", "d"]},
+                     {"unit_id": "d", "realized_depends_on": ["a"]}]}
+    result = scorer.plan_vs_exec(quote, dag)
+    assert result["extra_realized_edges"] == [["c", "d"], ["d", "a"]]

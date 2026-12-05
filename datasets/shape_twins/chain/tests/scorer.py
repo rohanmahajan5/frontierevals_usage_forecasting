@@ -299,6 +299,7 @@ def plan_vs_exec(quote: dict, exec_dag) -> dict:
     if not exec_dag:
         return {"available": False}
     quoted = {u["id"]: set(u.get("depends_on", [])) for u in quote["units"]}
+    quoted_closure = closure(list(quoted), quoted)
     spawned = {u["unit_id"]: u for u in exec_dag.get("units", [])}
     unplanned = sorted(uid for uid in spawned if uid not in quoted)
     never_spawned = sorted(uid for uid in quoted if uid not in spawned)
@@ -310,7 +311,8 @@ def plan_vs_exec(quote: dict, exec_dag) -> dict:
             for dep in sorted(quoted[uid] - realized):
                 edges_not_respected.append([uid, dep])
             for dep in sorted(realized - quoted[uid]):
-                extra_edges.append([uid, dep])
+                if (uid, dep) not in quoted_closure:
+                    extra_edges.append([uid, dep])
     return {
         "available": True,
         "unplanned_spawns": unplanned,
