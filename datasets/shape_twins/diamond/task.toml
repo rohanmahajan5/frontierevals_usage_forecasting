@@ -9,7 +9,7 @@ description = "Quote-and-Deliver shape_twins task shape-diamond"
 
 [metadata]
 dataset = "shape_twins"
-shape = "diamond"            # wide | chain | diamond | hollowed
+shape = "diamond"            # see builder/taskgen/tasks/
 config = "tests/qd_config.json"
 
 [environment]

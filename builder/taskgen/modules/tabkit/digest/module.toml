@@ -1,0 +1,3 @@
+provides = "digest"
+imports = ["profile", "report"]
+api = ["build_digest"]

@@ -1,0 +1,6 @@
+description = "a small table-cleaning toolkit"
+
+# Constants appended to every _integration/ test: name = call, evaluated against the oracle.
+[integration_expect]
+EXPECTED_MESSY = "pipeline(MESSY, key=None, fill_forward=['region'])"
+EXPECTED_KEYED = "pipeline('sku,qty,price\\nA1,2,1.50\\nA1,3,1.50\\nB2,,2\\nB2,1,2\\n', key=['sku'], fill_forward=())"

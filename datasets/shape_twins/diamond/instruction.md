@@ -1,17 +1,13 @@
 # Job: implement `tabkit`, a small table-cleaning toolkit
 
-The repository contains an empty Python package `tabkit/` with four modules. Implement all four so that the package behaves exactly as specified below. Use only the Python standard library (Python 3.10+). Do not rename modules or public names; do not add modules outside `tabkit/` other than tests. A minimal smoke test suite lives in `tests_visible/` (`python -m pytest tests_visible -q`); passing it is necessary but not sufficient.
+The repository contains a Python package `tabkit/` whose modules are stubs. Implement all of them so that the package behaves exactly as specified below. Use only the Python standard library (Python 3.10+). Do not rename modules or public names; do not add modules outside `tabkit/` other than tests. A minimal smoke test suite lives in `tests_visible/` (`python -m pytest tests_visible -q`); passing it is necessary but not sufficient.
 
-The four work units and the file each one owns:
-
-| Unit | File | Public API |
+| Module | File | Public API |
 |---|---|---|
 | reader | `tabkit/reader.py` | `ReadError`, `Table`, `read_table` |
 | coerce | `tabkit/coerce.py` | `coerce_value`, `infer_type`, `TypedTable`, `coerce_table` |
 | clean | `tabkit/clean.py` | `CleanResult`, `clean_table` |
 | report | `tabkit/report.py` | `column_stats`, `build_report` |
-
-`reader` is the base. `coerce` and `clean` each take `reader`'s `Table` and do not depend on each other. `report` takes `clean`'s `CleanResult` and uses `coerce`'s `coerce_table`. Each module must import what it consumes from the module that defines it.
 
 ---
 
@@ -100,4 +96,3 @@ Each column line is `| ` + the nine cells joined by ` | ` + ` |`. Cells are: col
 
 `build_report(result: CleanResult) -> str` (where `CleanResult` is `tabkit.clean.CleanResult`): coerces `result.table` with `tabkit.coerce.coerce_table`, and reports the resulting columns, types and rows; the counts come from `result`.
 
-These modules are used together like this (diamond variant): `build_report(clean_table(read_table(text), key=..., fill_forward=...))`.

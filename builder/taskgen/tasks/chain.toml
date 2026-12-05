@@ -1,0 +1,10 @@
+# chain: reader -> coerce -> clean -> report.
+dataset = "shape_twins"
+package = "tabkit"
+integration = "chain"
+
+[graph]
+reader = { module = "reader", deps = [] }
+coerce = { module = "coerce_table", deps = ["reader"] }
+clean = { module = "clean_typed", deps = ["coerce"] }
+report = { module = "report_typed", deps = ["clean"] }

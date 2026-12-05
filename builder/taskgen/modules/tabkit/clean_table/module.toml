@@ -1,0 +1,3 @@
+provides = "clean"
+imports = ["reader"]
+api = ["CleanResult", "clean_table"]
