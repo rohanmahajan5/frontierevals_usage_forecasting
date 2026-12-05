@@ -1,0 +1,16 @@
+# Placeholder; replaced by the packaging template (builder/templates) once merged.
+version = "1.0"
+
+[metadata]
+benchmark = "quote-and-deliver"
+dataset = "shape_twins"
+variant = "diamond"
+
+[verifier]
+timeout_sec = 300
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+workdir = "/app"
