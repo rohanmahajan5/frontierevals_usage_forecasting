@@ -1,0 +1,13 @@
+{
+  "name": "grep",
+  "description": "Search file contents in the repository with a Python regular expression. Returns matching lines as 'path:line: text'.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "pattern": {"type": "string", "description": "Python regular expression."},
+      "path": {"type": "string", "description": "File or directory to search, relative to the repository root. Default '.'."},
+      "glob": {"type": "string", "description": "Only search files whose name matches this glob, e.g. '*.py'. Optional."}
+    },
+    "required": ["pattern"]
+  }
+}

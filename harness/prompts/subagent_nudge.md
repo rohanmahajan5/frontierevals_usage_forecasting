@@ -1,0 +1,1 @@
+You did not call a tool. Continue with a tool call, or call `done(summary)` if your unit is complete. If you reply without a tool call again, your work ends now and your reply is used as your summary.

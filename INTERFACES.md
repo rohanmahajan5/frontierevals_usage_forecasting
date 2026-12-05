@@ -64,6 +64,7 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
   ```
   - `agent`: `"orchestrator"` or `"sub:<unit_id>"`. `phase`: `inspect` | `quote` | `execute`. `kind`: `model` | `tool`.
   - For `kind=tool`: `tool` = tool name, `tool_real_s` = measured real seconds (null for cheap tools), token fields 0.
+  - `input_tokens` excludes cached tokens (`input_tokens + cached_tokens = prompt_tokens`). Records may carry `"usage_estimated": true` if the endpoint returned no usage.
   - `hash = sha256(prev_hash + canonical_json(record without "hash" and "prev_hash"))`, canonical_json = `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.
 - `exec_dag.json`:
   ```json
@@ -71,6 +72,7 @@ Written by the harness to `$QD_ARTIFACTS_DIR` (default `/tmp/qd_artifacts`, outs
               "realized_depends_on": ["tokenizer"], "summary": "..."}],
    "finish_s": 400.2}
   ```
+  The harness also writes `status` (`finished` | `cap_tokens` | `cap_sim_time` | `error`; anything but `finished` = not delivered), `report`, and per unit `agent`, `status`, `files_written`.
 - `transcript/<agent>.json`: full message log per agent.
 - `actuals_override.json` (optional, only for non-harness runs such as Devin-as-agent trials): `{"cost_usd": 1.23, "makespan_s": 900, "source": "devin"}`. The scorer uses it only if `ledger.jsonl` is absent and marks the scorecard `actuals_source`.
 

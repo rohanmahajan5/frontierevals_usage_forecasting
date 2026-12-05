@@ -1,0 +1,12 @@
+{
+  "name": "write_file",
+  "description": "Create or overwrite a file in the repository with the given content. Parent directories are created as needed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": {"type": "string", "description": "File path relative to the repository root."},
+      "content": {"type": "string", "description": "The full new content of the file."}
+    },
+    "required": ["path", "content"]
+  }
+}

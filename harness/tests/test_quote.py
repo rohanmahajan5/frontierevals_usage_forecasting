@@ -1,0 +1,34 @@
+from qd_harness.quote import validate_quote
+
+
+def u(uid, deps=()):
+    return {"id": uid, "brief": "b", "files": [f"{uid}.py"], "depends_on": list(deps),
+            "est_cost_usd": 0.1, "est_minutes": 1}
+
+
+def q(units, **kw):
+    base = {"units": units, "total_cost_usd": 1.0, "total_minutes": 5.0}
+    base.update(kw)
+    return base
+
+
+def test_valid():
+    quote, err = validate_quote(q([u("a"), u("b", ["a"])]))
+    assert err is None and quote["notes"] == ""
+
+
+def test_errors():
+    cases = [
+        q([]),
+        q([u("a"), u("a")]),
+        q([u("a", ["zzz"])]),
+        q([u("a", ["a"])]),
+        q([u("a", ["b"]), u("b", ["c"]), u("c", ["a"])]),
+        q([u("a")], total_minutes=0),
+        q([u("a")], total_cost_usd="1"),
+        q([{"id": "a"}]),
+        "not a dict",
+    ]
+    for case in cases:
+        quote, err = validate_quote(case)
+        assert quote is None and err, case

@@ -1,0 +1,11 @@
+{
+  "name": "wait",
+  "description": "Block until the given subagents have finished, then return each one's summary. Your simulated clock moves forward to the latest of their finish times (if later than your own clock).",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "unit_ids": {"type": "array", "items": {"type": "string"}, "description": "Unit ids of spawned subagents to wait for."}
+    },
+    "required": ["unit_ids"]
+  }
+}

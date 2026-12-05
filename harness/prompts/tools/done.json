@@ -1,0 +1,11 @@
+{
+  "name": "done",
+  "description": "Finish your unit. Call this once your unit is implemented. Ends your work.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "summary": {"type": "string", "description": "Short summary: what you implemented, its public API, and anything the orchestrator should know."}
+    },
+    "required": ["summary"]
+  }
+}
