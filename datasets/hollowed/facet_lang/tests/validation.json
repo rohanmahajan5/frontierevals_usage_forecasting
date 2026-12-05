@@ -34,7 +34,7 @@
   "oracle_passed": 11,
   "fail_to_pass": 11,
   "pass_to_pass": 0,
-  "oracle_seconds": 2.3296646009998767,
+  "oracle_seconds": 2.2295211410000775,
   "oracle_offline": true,
   "visible_smoke_passes": {
     "start": false,
@@ -56,7 +56,7 @@
     "package_files": 16,
     "tests": 11,
     "test_files": 5,
-    "test_seconds": 2.3,
+    "test_seconds": 2.2,
     "fail_to_pass": 11,
     "pass_to_pass": 0,
     "excluded_tests": {

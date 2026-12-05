@@ -138,10 +138,10 @@ def extract_archive(url: str, dest: Path) -> Path:
         partial = dest.with_name(dest.name + ".partial")
         if zipfile.is_zipfile(io.BytesIO(data)):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                archive.extractall(partial)
-                for info in archive.infolist():  # zipfile drops the executable bit
-                    if (info.external_attr >> 16) & 0o111 and not info.is_dir():
-                        (partial / info.filename).chmod((info.external_attr >> 16) & 0o777)
+                for info in archive.infolist():
+                    path = Path(archive.extract(info, partial))  # sanitized path inside `partial`
+                    if (info.external_attr >> 16) & 0o111 and not info.is_dir():  # keep the executable bit
+                        path.chmod((info.external_attr >> 16) & 0o777)
         else:
             with tarfile.open(fileobj=io.BytesIO(data)) as tar:
                 tar.extractall(partial, filter="data")
@@ -209,7 +209,7 @@ def same_tree(a: Path, b: Path) -> bool:
 
 def license_of(meta: dict | None, upstream: Path) -> str:
     info = (meta or {}).get("info", {})
-    for text in [info.get("license_expression"), (info.get("license") or "")[:60]] + [
+    for text in [info.get("license_expression"), info.get("license") if len(info.get("license") or "") <= 100 else None] + [
             c.split("::")[-1].strip() for c in info.get("classifiers", []) if c.startswith("License ::")]:
         if text and permissive(text):
             return text.strip()
@@ -248,7 +248,10 @@ def permissive(text: str) -> bool:
         name = " ".join(words)
         return "GPL" not in name.upper() and any(k.lower() in name.lower() for k in PERMISSIVE), i
 
-    return bool(tokens) and expr(0, ("OR", "AND"))[0]
+    if not tokens:
+        return False
+    value, end = expr(0, ("OR", "AND"))
+    return value and end == len(tokens)  # unparsed text (e.g. "BSD (3-clause) AND MPL-2.0") is not trusted
 
 
 def license_files(root: Path) -> list[Path]:
