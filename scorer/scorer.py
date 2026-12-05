@@ -239,7 +239,8 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
         agent_last_end[agent] = max(agent_last_end.get(agent, 0.0), rec["sim_end_s"])
         total_cost += cost
         total_tokens += (rec.get("input_tokens") or 0) + (rec.get("output_tokens") or 0)
-        agent_busy[agent] = agent_busy.get(agent, 0.0) + seconds
+        if not (rec["kind"] == "tool" and rec.get("tool") in JUMP_TOOLS):
+            agent_busy[agent] = agent_busy.get(agent, 0.0) + seconds
         for table, name in [(by_agent, agent), (by_phase, rec["phase"])]:
             entry = table.setdefault(name, {"cost_usd": 0.0, "busy_s": 0.0, "model_calls": 0, "tool_calls": 0})
             entry["cost_usd"] += cost
