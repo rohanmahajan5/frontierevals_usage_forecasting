@@ -105,22 +105,42 @@ SMOKE = {
 }
 
 TASK_TOML = """\
-# Placeholder; replaced by the packaging template (builder/templates) once merged.
-version = "1.0"
+# Harbor/Valkyrie task.toml template for Quote-and-Deliver tasks.
+# Copy to datasets/<dataset>/<task_id>/task.toml and replace shape-@VARIANT@ / shape_twins / @VARIANT@.
+# See docs/platform_notes.md for why each field is set this way.
+
+[task]
+# Lowercase <org>/<task>; must be unique and stable (dataset.toml pins tasks by this name).
+name = "quote-and-deliver/shape-@VARIANT@"
+description = "Quote-and-Deliver shape_twins task shape-@VARIANT@"
 
 [metadata]
-benchmark = "quote-and-deliver"
 dataset = "shape_twins"
-variant = "{variant}"
-
-[verifier]
-timeout_sec = 300
-
-[agent]
-timeout_sec = 7200
+shape = "@VARIANT@"            # wide | chain | diamond | hollowed
+config = "tests/qd_config.json"
 
 [environment]
+# Agent sees the image, workdir/ (copied to /app by Valkyrie before the agent starts) and
+# /app/instruction.md. tests/ is uploaded to /tests only at grading time; solution/ never.
+docker_image = "python:3.12-slim"
 workdir = "/app"
+cpus = 2
+memory_mb = 4096
+
+[agent]
+# Real wall-clock generation limit (setup/install/grading excluded). Simulated limit is MAX_SIM_MINUTES.
+timeout_sec = 3600
+# Public egress so the harness reaches the Modal Model API. Hosted-only alternative:
+#   network_mode = "allowlist"
+#   allowed_hosts = ["*.modal.direct"]
+# (local Docker sandboxes refuse allowlists).
+network_mode = "public"
+
+[verifier]
+# Runs /tests/test.sh in the same sandbox after the agent. test.sh must write
+# /logs/verifier/reward.txt (0|1) and /logs/verifier/reward.json ({"reward": 0|1, ...}),
+# and /logs/verifier/scorecard.json (saved as the verifier_output artifact).
+timeout_sec = 600
 """
 
 SOLVE_SH = """\
@@ -202,7 +222,7 @@ def build_variant(variant: str) -> None:
     (workdir / "tests_visible" / "test_smoke.py").write_text(textwrap.dedent(SMOKE[variant]).lstrip())
 
     (task / "instruction.md").write_text(instruction(variant))
-    (task / "task.toml").write_text(TASK_TOML.format(variant=variant))
+    (task / "task.toml").write_text(TASK_TOML.replace("@VARIANT@", variant))
     solve = task / "solution" / "solve.sh"
     solve.write_text(SOLVE_SH)
     solve.chmod(0o755)

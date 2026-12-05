@@ -465,6 +465,7 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "scorecard.json").write_text(json.dumps(card, indent=2, sort_keys=True, default=str) + "\n")
     (args.out_dir / "reward.txt").write_text(f"{card['reward']}\n")
+    (args.out_dir / "reward.json").write_text(json.dumps({"reward": card["reward"]}) + "\n")
     print(json.dumps({"reward": card["reward"], "tests_pass": card["tests_pass"], "quote_valid": card["quote_valid"],
                       "cost_ratio": card.get("cost_ratio"), "time_ratio": card.get("time_ratio")}))
 
