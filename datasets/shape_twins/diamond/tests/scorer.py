@@ -178,14 +178,21 @@ def price_for(config: dict, model: str) -> dict:
 def call_cost(config: dict, rec: dict) -> float:
     price = price_for(config, rec.get("model") or "")
     cached = rec.get("cached_tokens") or 0
-    fresh = (rec.get("input_tokens") or 0) - cached
+    fresh = rec.get("input_tokens") or 0
     cached_price = price.get("cached_input", price["input"])
     usd = fresh * price["input"] + cached * cached_price + (rec.get("output_tokens") or 0) * price["output"]
     return usd / 1e6
 
 
+ZERO_TIME_TOOLS = {"spawn_subagent", "submit_quote", "done"}
+JUMP_TOOLS = {"wait", "finish"}
+
+
 def call_seconds(config: dict, rec: dict) -> float:
+    """Simulated seconds for a record. input_tokens excludes cached tokens (INTERFACES.md)."""
     rate = config["rate_card"]
+    if rec["kind"] == "tool" and (rec.get("tool") in ZERO_TIME_TOOLS or rec.get("tool") in JUMP_TOOLS):
+        return 0.0
     if rec["kind"] == "model":
         return rec["input_tokens"] / rate["PREFILL_TPS"] + rec["output_tokens"] / rate["DECODE_TPS"] + rate["CALL_OVERHEAD_S"]
     real = rec.get("tool_real_s")
@@ -213,12 +220,19 @@ def actuals_from_ledger(config: dict, records: list) -> dict:
     total_tokens = 0
     agent_busy = {}
     agent_last_end = {}
+    sub_ends = {r["sim_end_s"] for r in records if r["agent"] != "orchestrator"}
     for rec in records:
         agent = rec["agent"]
         cost = call_cost(config, rec) if rec["kind"] == "model" else 0.0
         seconds = call_seconds(config, rec)
         recorded = rec["sim_end_s"] - rec["sim_start_s"]
-        if abs(recorded - seconds) > 1e-3 + 1e-6 * seconds:
+        if rec["kind"] == "tool" and rec.get("tool") in JUMP_TOOLS:
+            # wait/finish move the clock to a subagent's finish time (or not at all).
+            jumped_to_sub = any(abs(rec["sim_end_s"] - end) <= 1e-6 for end in sub_ends)
+            if recorded < -1e-9 or (recorded > 1e-6 and not jumped_to_sub):
+                issues.append(f"{rec.get('tool')} at seq {rec['seq']} jumps to a time no subagent finished at")
+            seconds = recorded
+        elif abs(recorded - seconds) > 1e-3 + 1e-6 * seconds:
             issues.append(f"sim duration mismatch at seq {rec['seq']}: recorded {recorded:.4f}, recomputed {seconds:.4f}")
         if rec["sim_start_s"] + 1e-6 < agent_last_end.get(agent, 0.0):
             issues.append(f"overlapping calls for {agent} at seq {rec['seq']}")
@@ -423,11 +437,15 @@ def score(tests_dir: Path, junit_dir: Path, artifacts_dir: Path) -> dict:
     card["parallelism_used"] = parallelism_used(actuals, exec_dag)
     if actuals is not None:
         card["actuals"] = {k: v for k, v in actuals.items() if k not in ("agent_busy_s",)}
+    episode_status = exec_dag.get("status", "finished") if isinstance(exec_dag, dict) else None
+    card["episode_status"] = episode_status
     integrity_ok = actuals is not None and not actuals.get("integrity_issues")
     card["integrity_ok"] = integrity_ok
     card["cost_within_band"] = cost_ok
     card["time_within_band"] = time_ok
-    delivered = tests["all_pass"] and quote_valid and integrity_ok and cost_ok and time_ok
+    episode_ok = episode_status in (None, "finished") if actuals and actuals["source"] != "ledger" else episode_status == "finished"
+    card["episode_ok"] = episode_ok
+    delivered = tests["all_pass"] and quote_valid and integrity_ok and episode_ok and cost_ok and time_ok
     card["delivered"] = delivered
     card["reward"] = 1 if delivered else 0
     return card

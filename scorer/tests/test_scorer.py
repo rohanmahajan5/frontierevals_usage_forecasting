@@ -42,6 +42,9 @@ def diamond_episode():
     t0 = led.clock["orchestrator"]
     reader = led.add("sub:reader", "execute", "model", start=t0, input_tokens=30000, output_tokens=3000)
     t1 = reader["sim_end_s"]
+    led.add("orchestrator", "execute", "tool", tool="wait", start=led.clock["orchestrator"])
+    led.records[-1]["sim_end_s"] = t1
+    led.records[-1]["hash"] = scorer.record_hash(led.records[-1]["prev_hash"], led.records[-1])
     led.clock["orchestrator"] = t1
     coerce = led.add("sub:coerce", "execute", "model", start=t1, input_tokens=30000, output_tokens=3000)
     clean = led.add("sub:clean", "execute", "model", start=t1, input_tokens=30000, output_tokens=3000)
@@ -69,6 +72,7 @@ def setup(tmp_path, quote, junit_ok=True):
     art.mkdir()
     led.write(art / "ledger.jsonl")
     (art / "quote.json").write_text(json.dumps(quote))
+    (art / "exec_dag.json").write_text(json.dumps({"status": "finished", "units": [], "finish_s": led.clock["orchestrator"]}))
     junit = tmp_path / "junit"
     junit.mkdir()
     for name in ["test_reader", "test_coerce", "test_clean", "test_report", "test_integration"]:
@@ -145,3 +149,25 @@ def test_failed_tests_and_invalid_quote(tmp_path):
 def test_cycle_rejected():
     quote = quote_for(10, 1, {"reader": ["report"], "coerce": [], "clean": [], "report": ["reader"]})
     assert "depends_on has a cycle" in scorer.validate_quote(quote)
+
+
+def test_bad_wait_jump_flagged(tmp_path):
+    led = diamond_episode()
+    rec = next(r for r in led.records if r.get("tool") == "wait")
+    rec["sim_end_s"] += 5.0
+    prev = ""
+    for r in led.records:
+        r["prev_hash"] = prev
+        r["hash"] = scorer.record_hash(prev, r)
+        prev = r["hash"]
+    actual = scorer.actuals_from_ledger(CONFIG, led.records)
+    assert any("jumps" in issue for issue in actual["integrity_issues"])
+
+
+def test_capped_episode_not_delivered(tmp_path):
+    led_actual = scorer.actuals_from_ledger(CONFIG, diamond_episode().records)
+    quote = quote_for(led_actual["makespan_s"] / 60, led_actual["cost_usd"], DIAMOND)
+    art, junit, _ = setup(tmp_path, quote)
+    (art / "exec_dag.json").write_text(json.dumps({"status": "cap_tokens", "units": []}))
+    card = scorer.score(TASK, junit, art)
+    assert card["episode_ok"] is False and card["reward"] == 0
