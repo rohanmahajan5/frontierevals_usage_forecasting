@@ -48,14 +48,20 @@ def score_tests(truth: dict, junit_dir: Path) -> dict:
     files = set(truth.get("integration_tests", []))
     for unit in truth["units"].values():
         files.update(unit.get("tests", []))
+    # Denominator per file is the oracle's test count, so collection errors and
+    # missing reports cannot shrink it; falls back to the JUnit count if absent.
+    expected = truth.get("test_counts", {})
     per_file = {}
     for name in sorted(files):
         xml_path = junit_dir / (Path(name).stem + ".xml")
         if not xml_path.exists():
-            per_file[name] = {"ran": False, "ok": False}
+            per_file[name] = {"ran": False, "ok": False, "passed": 0, "tests": expected.get(name, 0)}
             continue
         totals = parse_junit(xml_path)
-        ok = totals["tests"] > 0 and totals["failures"] == 0 and totals["errors"] == 0
+        if name in expected:
+            totals["passed"] = min(totals["passed"], expected[name])
+            totals["tests"] = expected[name]
+        ok = totals["tests"] > 0 and totals["passed"] == totals["tests"] and totals["failures"] == 0 and totals["errors"] == 0
         per_file[name] = {"ran": True, "ok": ok, **totals}
     per_unit = {
         unit_id: all(per_file[f]["ok"] for f in unit.get("tests", []))

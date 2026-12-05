@@ -64,6 +64,19 @@ def integration_expectations(solution_dir: Path, variant: str) -> str:
     return "\n\n" + "\n\n".join(lines) + "\n"
 
 
+def count_tests(tests: Path, solution_dir: Path) -> dict:
+    """Number of tests the oracle collects per hidden file; the scorer's denominator."""
+    counts = {}
+    for name in CONFIG["hidden_test_recipe"]:
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "pytest", "--collect-only", "-q", "-o", "addopts=", "--noconftest", "-p", "no:cacheprovider",
+             "-c", str(tests / "pytest.ini"), "--rootdir", str(tests), str(tests / "hidden_tests" / name)],
+            cwd=solution_dir, capture_output=True, text=True, check=True,
+        )
+        counts[name] = sum("::" in line for line in result.stdout.splitlines())
+    return counts
+
+
 def truth_dag(variant: str) -> dict:
     package = CONFIG["package"]
     units = {
@@ -103,9 +116,10 @@ def build_tests(task: Path, variant: str, solution_dir: Path) -> None:
         if name in CONFIG["integration_tests"]:
             source += integration_expectations(solution_dir, variant)
         write(tests / "hidden_tests" / name, source)
-    write(tests / "truth_dag.json", json.dumps(truth_dag(variant), indent=2) + "\n")
     for name, source in VERIFIER_FILES.items():
         write(tests / name, source.read_text(), executable=name.endswith(".sh"))
+    truth = {**truth_dag(variant), "test_counts": count_tests(tests, solution_dir)}
+    write(tests / "truth_dag.json", json.dumps(truth, indent=2) + "\n")
 
 
 def build_variant(variant: str) -> Path:

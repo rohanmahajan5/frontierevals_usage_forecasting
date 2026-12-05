@@ -46,5 +46,12 @@
   "integration_tests": [
     "test_integration.py"
   ],
-  "derivation": "Fixed by the task spec: each unit's public API takes the upstream unit's type, and the oracle's relative imports match these edges exactly."
+  "derivation": "Fixed by the task spec: each unit's public API takes the upstream unit's type, and the oracle's relative imports match these edges exactly.",
+  "test_counts": {
+    "test_reader.py": 21,
+    "test_coerce.py": 66,
+    "test_clean.py": 13,
+    "test_report.py": 8,
+    "test_integration.py": 2
+  }
 }

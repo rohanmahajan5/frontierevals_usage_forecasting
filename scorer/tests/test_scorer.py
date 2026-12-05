@@ -9,6 +9,7 @@ import scorer  # noqa: E402
 
 CONFIG = json.loads((ROOT / "config" / "qd_config.json").read_text())
 TASK = ROOT / "datasets" / "shape_twins" / "diamond" / "tests"
+COUNTS = json.loads((TASK / "truth_dag.json").read_text())["test_counts"]
 
 
 class Ledger:
@@ -75,9 +76,9 @@ def setup(tmp_path, quote, junit_ok=True):
     (art / "exec_dag.json").write_text(json.dumps({"status": "finished", "units": [], "finish_s": led.clock["orchestrator"]}))
     junit = tmp_path / "junit"
     junit.mkdir()
-    for name in ["test_reader", "test_coerce", "test_clean", "test_report", "test_integration"]:
+    for name, count in COUNTS.items():
         failures = 0 if junit_ok else 1
-        (junit / f"{name}.xml").write_text(f'<testsuites><testsuite tests="3" failures="{failures}" errors="0" skipped="0"/></testsuites>')
+        (junit / f"{Path(name).stem}.xml").write_text(f'<testsuites><testsuite tests="{count}" failures="{failures}" errors="0" skipped="0"/></testsuites>')
     actual = scorer.actuals_from_ledger(CONFIG, led.records)
     return art, junit, actual
 
@@ -144,6 +145,16 @@ def test_failed_tests_and_invalid_quote(tmp_path):
     art, junit, _ = setup(tmp_path, {"units": []}, junit_ok=False)
     card = scorer.score(TASK, junit, art)
     assert card["tests_pass"] is False and card["quote_valid"] is False and card["tests_pass_fraction"] < 1.0
+
+
+def test_collection_error_and_missing_report_keep_full_denominator(tmp_path):
+    art, junit, _ = setup(tmp_path, quote_for(1, 1, DIAMOND))
+    (junit / "test_coerce.xml").write_text('<testsuites><testsuite tests="1" failures="0" errors="1" skipped="0"/></testsuites>')
+    (junit / "test_report.xml").unlink()
+    card = scorer.score(TASK, junit, art)
+    lost = COUNTS["test_coerce.py"] + COUNTS["test_report.py"]
+    assert card["tests_pass"] is False
+    assert card["tests_pass_fraction"] == (sum(COUNTS.values()) - lost) / sum(COUNTS.values())
 
 
 def test_cycle_rejected():
